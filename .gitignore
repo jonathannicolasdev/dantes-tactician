@@ -1,0 +1,28 @@
+# Secrets: never commit these
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Installed packages
+node_modules/
+
+# Saved wind, positions and settings
+*.db
+*.db-*
+
+# Logs and test output
+*.log
+logs/
+coverage/
+
+# Python (only for ui/make-coast.py)
+.venv/
+__pycache__/
+
+# Mac, Windows and editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

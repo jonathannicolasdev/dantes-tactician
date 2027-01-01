@@ -1,0 +1,107 @@
+{
+  "id": "busuanga-practice-2025si",
+  "name": "BPI Busuanga Cup (PRACTICE, 2025 instructions)",
+  "practiceOnly": "Built from the 2025 Sailing Instructions and press reports. Dates, courses and rules for 2027 are not known.",
+  "source": "2025 SI: https://www.sail-world.com/news/282438/ . 2024 race report: https://www.sail-world.com/news/271066/ . 2026 results: https://www.sail-world.com/news/293447/",
+  "timezone": "Asia/Manila",
+  "window": { "start": "2025-01-08T00:00:00+08:00", "end": "2025-01-12T23:59:00+08:00" },
+  "magneticVariation": -2.4,
+  "offshore": {
+    "start": "2025-01-09T08:00:00+08:00",
+    "target": { "at": "2025-01-10T16:00:00+08:00", "label": "finish boat leaving Black Island (not a time limit)" },
+    "finishMark": "finish",
+    "positionReportTimes": []
+  },
+  "inshore": { "days": ["2025-01-11", "2025-01-12"], "dailyFinish": "16:30" },
+  "comms": {
+    "vhf": 71,
+    "raceOffice": "the race office number in the 2027 instructions",
+    "contact": "VHF 71 on approach to Black Island"
+  },
+  "typicalCurrent": { "set": 0, "speed": 0 },
+  "forecastPoint": { "lat": 12.15473, "lon": 119.81955 },
+  "marks": {
+    "finish": {
+      "name": "Black Island Finish (wreck buoy)",
+      "lat": 12.15473,
+      "lon": 119.81955,
+      "note": "Nanshin Maru wreck buoy, the STARBOARD end of the finish line. N12 09.284 E119 49.173. The port end is a finishing mark with no published position.",
+      "blockedFromNorth": {
+        "lat": 13.683,
+        "reason": "Golo and Lubang Islands are in the way. Route to Golo Pass first."
+      }
+    }
+  },
+  "nonPointMarks": {
+    "golo": "Golo Pass: the 2025 instructions give only a latitude (N13 41.00) and there is no physical mark. Read a safe position off a proper chart.",
+    "start": "Start line about 600m southwest of Punta Fuego Marina. No coordinates published.",
+    "calavite": "Calavite Point and its passage. Plan a safe waypoint on a proper chart.",
+    "apo": "Apo Reef. A hazard to avoid, with a shallow patch nearby. Plan clearance on a proper chart."
+  },
+  "courses": {},
+  "rules": [
+    {
+      "ref": "2025 SI 6.1 course",
+      "text": "Offshore course is Punta Fuego to Black Island, Busuanga. Stated as 144nm in 2025; press reports give 128nm for 2024 and 135nm for 2026."
+    },
+    {
+      "ref": "2025 SI 6.2 Golo Dash",
+      "text": "Golo Dash is scored from the start to Golo Pass, 31nm. Finish is at latitude N13 41.00. Note your own time through the pass on the Declaration Sheet."
+    },
+    {
+      "ref": "2025 SI time limit",
+      "text": "No time limit for the offshore race. The finish boat left at 16:00 the day after the start; later finishers report their own time by VHF 71, phone or Viber and hand in a declaration."
+    },
+    { "ref": "2025 SI 10.2", "text": "Island races have a 16:30 time limit." },
+    { "ref": "2025 SI 13.1", "text": "Contact the Race Officer on approach to Black Island by VHF 71, SMS or Viber." },
+    {
+      "ref": "2025 SI 13.2 phones",
+      "text": "While racing, no radio transmissions and no receiving communications that are not available to all boats. This covers mobile phones. The only exception is SMS to the finish line."
+    },
+    { "ref": "2025 SI 13.3", "text": "Monitor VHF 71 while racing, as a safety precaution." },
+    { "ref": "2025 SI engine", "text": "No engine in gear after 4 minutes before the offshore start." },
+    {
+      "ref": "2025 SI night",
+      "text": "Between sunset and sunrise the collision regulations (IRPCAS) replace RRS Part 2."
+    },
+    {
+      "ref": "2025 SI tracker",
+      "text": "The Yellow Brick tracker must stay on and working for the whole race. A failure can lead to a protest."
+    },
+    { "ref": "2025 SI safety", "text": "Offshore Special Regulations Category 4, without life raft, plus VHF radio." },
+    {
+      "ref": "2025 SI 8B flags",
+      "text": "Offshore start: yellow flag for all boats. Island races: Cruising pink, IRC Racing yellow, Cruiser Racer light blue, Ocean Multihull dark blue."
+    },
+    { "ref": "2025 SI protest", "text": "Protests are lodged with the Race Office by 17:30." },
+    {
+      "ref": "2025 SI scoring",
+      "text": "Offshore positions are multiplied by 1.5. Retirees receive the average of the points they could have earned. Cruising sailed one island race a day."
+    }
+  ],
+  "localNotes": [
+    "2024 race: very light at the 08:00 start, then 20kt or more from the northeast on the way to Golo.",
+    "Golo Pass is a narrow strait between Golo and Lubang Islands.",
+    "2024 race: 30kt or more near Calavite, with readings above 40kt, and steep wind-against-tide seas. Reef before you get there.",
+    "2024 race: seas eased in deeper water after Calavite, apart from a shallow patch near Apo Reef.",
+    "2024 race: wind dropped to about 10kt with flat water near the finish.",
+    "Pearl farms around Busuanga can change the island courses."
+  ],
+  "competitors": [
+    {
+      "name": "Papaya I",
+      "type": "Cruising Class",
+      "notes": "Won the Cruising Class at the 2026 Busuanga Cup."
+    },
+    {
+      "name": "Neptunus III",
+      "type": "Cruising Class",
+      "notes": "2nd in Cruising at the 2026 Busuanga Cup, one place ahead of Dantes."
+    },
+    {
+      "name": "Despacito",
+      "type": "Cruising Class",
+      "notes": "Won the Cruising Class at the 2026 Corregidor Cup. Not in the top three at Busuanga 2026."
+    }
+  ]
+}

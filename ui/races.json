@@ -1,0 +1,205 @@
+{
+ "areas": {
+  "busuanga": {
+   "pack": "busuanga",
+   "group": "Busuanga Cup, offshore race",
+   "bounds": {
+    "w": 119.5,
+    "e": 120.98,
+    "s": 11.98,
+    "n": 14.3
+   },
+   "chart": {
+    "w": 119.2,
+    "e": 121.6,
+    "s": 11.7,
+    "n": 14.6
+   },
+   "labels": [
+    ["Luzon", 14.08, 120.8],
+    ["Lubang", 13.775, 120.16],
+    ["Golo", 13.655, 120.385],
+    ["Mindoro", 13.0, 120.95],
+    ["Busuanga Island", 12.13, 120.07]
+   ],
+   "hazards": [
+    {
+     "name": "Calavite Point",
+     "lat": 13.45,
+     "lon": 120.29,
+     "near": 16,
+     "tip": "In 2024 boats met 30 to 40 knots and steep seas near here. Reef before you arrive."
+    },
+    {
+     "name": "Apo Reef",
+     "lat": 12.67,
+     "lon": 120.43,
+     "near": 22,
+     "tip": "Shallow reef. Keep well clear and check your chart.",
+     "keep": 8
+    }
+   ],
+   "margin": 0.35
+  },
+  "boracay": {
+   "pack": "boracay",
+   "group": "Boracay races",
+   "bounds": {
+    "w": 121.79,
+    "e": 122.11,
+    "s": 11.83,
+    "n": 12.13
+   },
+   "chart": {
+    "w": 121.7,
+    "e": 122.2,
+    "s": 11.75,
+    "n": 12.2
+   },
+   "labels": [
+    ["Boracay", 11.968, 121.925],
+    ["Carabao", 12.07, 121.935],
+    ["Panay", 11.89, 121.96]
+   ],
+   "hazards": [
+    {
+     "name": "Carabao wind shadow",
+     "lat": 12.055,
+     "lon": 121.92,
+     "near": 2.5,
+     "tip": "The island blocks the wind for about 0.3 miles on its sheltered side. Avoid it when sailing upwind."
+    }
+   ],
+   "margin": 0.1
+  }
+ },
+ "points": {
+  "golo": ["Golo Pass", 13.6858, 120.298],
+  "calavite": ["Calavite gate", 13.45, 120.22],
+  "apo": ["Apo Reef gate", 12.67, 119.966],
+  "approach": ["Black Island approach", 12.24, 119.825]
+ },
+ "races": [
+  {
+   "id": "training",
+   "area": "boracay",
+   "name": "Training race",
+   "about": "Best place to start. Up and down the wind twice, with lots of tacks and gybes.",
+   "start": [11.95, 121.855],
+   "stops": ["ww 2", "lw 0.4", "ww 2", "finish"],
+   "wind": [42, 16, 0],
+   "group": "Learn",
+   "calm": true
+  },
+  {
+   "id": "bus-1",
+   "area": "busuanga",
+   "name": "Stage 1: Golo Dash",
+   "about": "Race start to Golo Pass. Scored on its own in 2025.",
+   "start": [14.12, 120.56],
+   "stops": ["golo"],
+   "south": true,
+   "wind": [45, 20, 0],
+   "next": "bus-2"
+  },
+  {
+   "id": "bus-2",
+   "area": "busuanga",
+   "name": "Stage 2: Past Calavite",
+   "about": "The rough part. Strong wind and steep seas in 2024, so practise reefing.",
+   "start": [13.6858, 120.298],
+   "stops": ["calavite"],
+   "south": true,
+   "wind": [45, 31, 41],
+   "next": "bus-3"
+  },
+  {
+   "id": "bus-3",
+   "area": "busuanga",
+   "name": "Stage 3: Down to Apo Reef",
+   "about": "A long leg in open water, staying west of the reef.",
+   "start": [13.45, 120.22],
+   "stops": ["apo"],
+   "south": true,
+   "wind": [45, 22, 0],
+   "next": "bus-4"
+  },
+  {
+   "id": "bus-4",
+   "area": "busuanga",
+   "name": "Stage 4: Black Island finish",
+   "about": "Past small islets to the finish. The wind often drops here.",
+   "start": [12.67, 119.966],
+   "stops": ["approach", "@finish"],
+   "south": true,
+   "wind": [45, 10, 0]
+  },
+  {
+   "id": "bus-all",
+   "area": "busuanga",
+   "name": "The whole race",
+   "about": "Punta Fuego to Black Island in one go.",
+   "start": [14.12, 120.56],
+   "stops": ["golo", "approach", "@finish"],
+   "south": true,
+   "wind": [45, 20, 0]
+  },
+  {
+   "id": "wl1",
+   "area": "boracay",
+   "name": "Course WL1",
+   "about": "Up to the mark and back.",
+   "start": [11.95, 121.855],
+   "stops": ["ww 2 port", "finish"],
+   "wind": [42, 18, 0]
+  },
+  {
+   "id": "wl2",
+   "area": "boracay",
+   "name": "Course WL2",
+   "about": "Up and down twice.",
+   "start": [11.95, 121.855],
+   "stops": ["ww 2 port", "lw 0.1 port", "ww 2 port", "finish"],
+   "wind": [42, 18, 0]
+  },
+  {
+   "id": "wl3",
+   "area": "boracay",
+   "name": "Course WL3",
+   "about": "Up and down three times.",
+   "start": [11.95, 121.855],
+   "stops": ["ww 2 port", "lw 0.1 port", "ww 2 port", "lw 0.1 port", "ww 2 port", "finish"],
+   "wind": [42, 18, 0]
+  },
+  {
+   "id": "c8",
+   "area": "boracay",
+   "name": "Course 8",
+   "about": "Windward mark, Willy's, Nasog and back.",
+   "start": [11.952, 121.876],
+   "stops": ["ww 0.8", "@willys port", "@nasog port", "ww 0.8 port", "finish"],
+   "wind": [42, 18, 0]
+  },
+  {
+   "id": "c10",
+   "area": "boracay",
+   "name": "Course 10",
+   "about": "Twice between the windward mark and Willy's.",
+   "start": [11.952, 121.876],
+   "stops": ["ww 0.8", "@willys port", "ww 0.8 port", "@willys port", "ww 0.8 starboard", "finish"],
+   "wind": [42, 18, 0]
+  }
+ ],
+ "locked": [
+  {
+   "group": "Boracay races",
+   "name": "Courses 4, 5, 7, 9 and 11",
+   "why": "They use the Carabao or Tablas mark. Both have the same position in the race data, so one is wrong. Check the official instructions first."
+  },
+  {
+   "group": "Boracay races",
+   "name": "Course 6",
+   "why": "It goes round Boracay Island through the narrow channel to the south. The map has no depths, so this one needs a proper chart."
+  }
+ ]
+}

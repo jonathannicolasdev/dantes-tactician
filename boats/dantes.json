@@ -1,0 +1,66 @@
+{
+  "name": "Dantes",
+  "type": "Cruising Class",
+  "calibrated": false,
+  "windInput": "magnetic",
+  "leewayDeg": 3,
+  "hasSpinnaker": false,
+  "tackSeconds": 18,
+  "gybeSeconds": 25,
+  "reef": {
+    "first": 28,
+    "deep": 38,
+    "retire": 45,
+    "minutes": 4
+  },
+  "polar": [
+    {
+      "tws": 6,
+      "beat": {
+        "twa": 48,
+        "speed": 3.3
+      },
+      "reach": 3.5,
+      "run": {
+        "twa": 155,
+        "speed": 3.3
+      }
+    },
+    {
+      "tws": 10,
+      "beat": {
+        "twa": 48,
+        "speed": 5.5
+      },
+      "reach": 5.8,
+      "run": {
+        "twa": 155,
+        "speed": 5.5
+      }
+    },
+    {
+      "tws": 14,
+      "beat": {
+        "twa": 48,
+        "speed": 7.5
+      },
+      "reach": 7.9,
+      "run": {
+        "twa": 155,
+        "speed": 7.5
+      }
+    },
+    {
+      "tws": 30,
+      "beat": {
+        "twa": 48,
+        "speed": 7.5
+      },
+      "reach": 7.9,
+      "run": {
+        "twa": 155,
+        "speed": 7.5
+      }
+    }
+  ]
+}

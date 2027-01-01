@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Dantes tactician</title>
+    <meta
+      name="claude:search"
+      content="An interactive sailing route planner for practice. A real coastline map sits beside one clear instruction: what to steer, for how long and what comes next. A person moves the boat, changes the wind or current, sees how the plan changes and plays each step. Looks like a paper nautical chart, with bright, dusk and night colours. Also a race tactics trainer or tacking simulator."
+    />
+    <link href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&display=swap" rel="stylesheet" />
+    <style>
+      /*CSS*/
+    </style>
+  </head>
+  <body>
+    <main id="app">
+      <section id="chart" aria-label="Chart">
+        <canvas
+          id="map"
+          role="img"
+          tabindex="0"
+          aria-label="Map of your boat, the coast and the planned route. The same plan is written in the steps."
+        ></canvas>
+        <button id="badge" aria-label="Change the wind"></button>
+        <div id="tools">
+          <button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button
+          ><button id="fit" aria-label="Show the whole next leg">Fit</button>
+        </div>
+        <div id="turnflag" role="status"></div>
+        <div id="hint" role="status"></div>
+        <div id="play" role="group" aria-label="Playback">
+          <button id="again">Restart</button><button id="stepback">Back</button
+          ><button id="watch" class="go">Watch race</button><button id="speed" aria-label="Playback speed">1×</button>
+        </div>
+        <svg id="pic" viewBox="-116 -112 232 228" role="img" hidden></svg>
+      </section>
+      <section id="panel" aria-live="polite">
+        <div id="plan">
+          <div id="top">
+            <p><b id="rname"></b><span id="rprog"></span></p>
+            <button id="pickgo">Change race</button>
+          </div>
+          <div id="track" aria-hidden="true"><i></i></div>
+          <div id="alert" class="alert" hidden><span></span><button id="reefhow">Show me how to reef</button></div>
+          <div id="call">
+            <div>
+              <h1 id="head"></h1>
+              <p id="sub"></p>
+            </div>
+            <svg id="rose" viewBox="-60 -60 120 120" role="img"></svg>
+          </div>
+          <div id="live" hidden>
+            <div class="row">
+              <button id="lw" aria-pressed="false"></button><button id="lg" aria-pressed="false"></button>
+            </div>
+            <p id="lnote" role="status"></p>
+          </div>
+          <div id="fix" class="fix" hidden><span></span><button id="fixgo"></button></div>
+          <div id="fast">
+            <div class="sw">
+              <p><b>Fastest route</b><span id="fstate"></span></p>
+              <button id="fsw" role="switch" aria-checked="false" aria-label="Fastest route">Off</button>
+            </div>
+            <div id="fbody" hidden>
+              <div id="fpick" role="group" aria-label="Which route to follow">
+                <button data-f="simple">Simple<small></small></button
+                ><button data-f="fast">Fastest<small></small></button>
+              </div>
+              <p id="fsay" role="status"></p>
+              <label class="field" for="fwind"
+                ><span>Wind for the search</span
+                ><select id="fwind"></select
+              ></label>
+              <label class="tick" for="frings"><input id="frings" type="checkbox" /> Show how the search spread</label>
+            </div>
+          </div>
+          <div id="after" hidden></div>
+          <h2 id="steph">What to do</h2>
+          <p id="count"></p>
+          <div id="turns" role="group" aria-label="How many turns">
+            <button data-z="1">Few turns</button><button data-z="2">Normal</button><button data-z="4">Lots</button>
+          </div>
+          <p id="turnsay" role="status"></p>
+          <ol id="steps"></ol>
+          <div id="ahead"></div>
+          <button id="wipe">Reset all: start position and example wind</button>
+          <h2>Show me how to</h2>
+          <div id="learnbar">
+            <button data-m="tack">Tack</button><button data-m="gybe">Gybe (jibe)</button
+            ><button data-m="reef">Reef</button>
+          </div>
+          <details id="why">
+            <summary>Why this plan</summary>
+            <ul id="whylist"></ul>
+          </details>
+          <details id="sure">
+            <summary>What it's based on</summary>
+            <dl id="basis"></dl>
+          </details>
+          <details id="setup">
+            <summary>Display</summary>
+            <label class="field" for="light"
+              ><span>Screen light</span
+              ><select id="light">
+                <option value="bright">Bright, for sun</option>
+                <option value="dusk">Dusk</option>
+                <option value="night">Night, dim red</option>
+              </select></label
+            >
+            <p id="offline" class="note" style="margin: 0 0 14px">
+              Live wind and your location work when you start the map with <b>npm run map</b> on your computer.
+            </p>
+          </details>
+          <p class="note">
+            Practice planner. It knows the coastline but not depth, reefs, buoys or traffic. Never steer by it alone.
+          </p>
+        </div>
+        <div id="learn" hidden>
+          <div id="tabs">
+            <button data-m="tack">Tack</button><button data-m="gybe">Gybe</button><button data-m="reef">Reef</button>
+          </div>
+          <div id="stage"></div>
+          <p id="care" class="care"></p>
+          <p id="what"></p>
+          <details>
+            <summary>If it goes wrong</summary>
+            <p id="wrong" style="margin-bottom: 14px"></p>
+          </details>
+          <details>
+            <summary>Sailing words</summary>
+            <dl id="words"></dl>
+          </details>
+          <p class="note">
+            A general guide for a cruising yacht with slab reefing. Your boat's own setup comes first. Practise in light
+            wind, with someone experienced.
+          </p>
+        </div>
+        <div id="wind" hidden>
+          <h2 style="margin-top: 0">Wind and current</h2>
+          <div id="diff" role="status"></div>
+          <label class="field" for="wd"
+            ><span>Wind comes from <b id="wdv"></b></span><input id="wd" type="range" min="0" max="355" step="5"
+          /></label>
+          <label class="field" for="ws"
+            ><span>Steady wind <b id="wsv"></b></span><input id="ws" type="range" min="4" max="50" step="1"
+          /></label>
+          <label class="field" for="wg"
+            ><span>Strongest gust <b id="wgv"></b></span><input id="wg" type="range" min="0" max="60" step="1"
+          /></label>
+          <label class="field" for="cs"
+            ><span>Current speed <b id="csv"></b></span><input id="cs" type="range" min="0" max="4" step="0.1"
+          /></label>
+          <label class="field" for="cd"
+            ><span>Current flows toward <b id="cdv"></b></span><input id="cd" type="range" min="0" max="355" step="5"
+          /></label>
+        </div>
+        <div id="move" hidden>
+          <h2 style="margin-top: 0">Where is the boat?</h2>
+          <p>Tap the map, or drag the boat. You can also pick a spot or type a position.</p>
+          <div id="spots" class="row" style="margin-top: 14px"></div>
+          <label class="field" for="pos"
+            ><span>Position</span><input id="pos" type="text" autocomplete="off" placeholder="13 30.0 120 15.0"
+          /></label>
+          <button id="posgo">Go to this position</button>
+        </div>
+      </section>
+      <nav id="bar" aria-label="Actions">
+        <button id="b1"></button><button id="b2"></button><button id="b3" class="go"></button>
+      </nav>
+    </main>
+    <section id="pick" hidden aria-label="Choose a race">
+      <div class="in">
+        <h1>Choose a race</h1>
+        <p>Pick one to open it at the start line. You can change your mind at any time.</p>
+        <div id="resume" hidden></div>
+        <div id="cards"></div>
+        <p class="note">
+          Start lines, windward marks and guide points are examples, because the race committee sets the real ones.
+          Busuanga uses 2025 details.
+        </p>
+      </div>
+    </section>
+    <script>
+      /*APP*/
+    </script>
+  </body>
+</html>

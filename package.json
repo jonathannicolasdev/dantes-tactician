@@ -1,0 +1,33 @@
+{
+  "name": "dantes-tactician",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "map": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env src/server.ts",
+    "practice": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env src/practice.ts",
+    "cli": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env src/cli.ts",
+    "start": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env src/bot.ts",
+    "test": "node --disable-warning=ExperimentalWarning --test \"test/*.test.ts\"",
+    "typecheck": "tsc --noEmit",
+    "build-ui": "node ui/build.mjs",
+    "check-pack": "node src/check-pack.ts",
+    "eval": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env evals/run.ts",
+    "format": "prettier --write ."
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "grammy": "^1.48.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2"
+  },
+  "description": "Sailing tactics trainer and race planner: an offline map, a Telegram bot and a tested routing engine."
+}

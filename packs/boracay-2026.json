@@ -1,0 +1,427 @@
+{
+  "id": "boracay-2026",
+  "name": "2026 BPI Boracay 200",
+  "source": "Copied from the original tactical-sailing-agent repo. Verify against the official Sailing Instructions.",
+  "timezone": "Asia/Manila",
+  "window": {
+    "start": "2026-03-09T00:00:00+08:00",
+    "end": "2026-03-15T23:59:00+08:00"
+  },
+  "magneticVariation": -2.3,
+  "offshore": {
+    "start": "2026-03-10T00:00:00+08:00",
+    "deadline": "2026-03-12T15:00:00+08:00",
+    "finishMark": "finish",
+    "positionReportTimes": ["18:00", "00:00", "08:00", "12:00"]
+  },
+  "inshore": {
+    "days": ["2026-03-13", "2026-03-14", "2026-03-15"],
+    "dailyFinish": "17:30"
+  },
+  "comms": {
+    "vhf": 71,
+    "raceOffice": "the race office number in the Sailing Instructions",
+    "contact": "VHF 71"
+  },
+  "typicalCurrent": {
+    "set": 225,
+    "speed": 1.6
+  },
+  "forecastPoint": {
+    "lat": 11.9674,
+    "lon": 121.9248
+  },
+  "marks": {
+    "finish": {
+      "name": "Boracay Finish Mark",
+      "lat": 11.97088,
+      "lon": 121.90168,
+      "note": "Yellow buoy, yellow strobe at night. Port-end vessel on bearing 245° mag."
+    },
+    "grande": {
+      "name": "Grande Island",
+      "lat": 14.775,
+      "lon": 120.22333,
+      "note": "Pass to PORT — first offshore waypoint after start."
+    },
+    "subicStart": {
+      "name": "Subic Start Buoy",
+      "lat": 14.8212,
+      "lon": 120.2595,
+      "note": "Red triangular buoy — Lighthouse Marina Resort. Combined start all classes. BPI Series Flag as warning signal."
+    },
+    "anchorage1": {
+      "name": "Anchorage WP1",
+      "lat": 11.93688,
+      "lon": 121.92265,
+      "note": "Post-finish turning point SE"
+    },
+    "anchorage2": {
+      "name": "Anchorage WP2",
+      "lat": 11.93972,
+      "lon": 121.93003,
+      "note": "Final anchorage"
+    },
+    "sanJose": {
+      "name": "San Jose Island",
+      "lat": 12.09333,
+      "lon": 122.01167,
+      "note": "3nm North of Boracay — island",
+      "disputed": "Described as 3nm north of Boracay, but the coordinates are roughly 6nm north of the island."
+    },
+    "tablas": {
+      "name": "Tablas Mark",
+      "lat": 12.03167,
+      "lon": 121.96,
+      "note": "400m off Cabalian Pt — yellow triangle buoy",
+      "disputed": "Same coordinates as Carabao Mark in the source data. One of them must be wrong."
+    },
+    "carabao": {
+      "name": "Carabao Mark",
+      "lat": 12.03167,
+      "lon": 121.96,
+      "note": "20m S of Carabao Island — yellow triangle buoy",
+      "disputed": "Same coordinates as Tablas Mark in the source data. One of them must be wrong."
+    },
+    "willys": {
+      "name": "Willy's Mark",
+      "lat": 11.96167,
+      "lon": 121.90667,
+      "note": "1nm W of Willy's Rock — yellow triangle buoy"
+    },
+    "nasog": {
+      "name": "Nasog Mark",
+      "lat": 11.90833,
+      "lon": 121.88667,
+      "note": "North of Nasog Point — yellow triangle buoy"
+    },
+    "bulabog": {
+      "name": "Bulabog Beach",
+      "lat": 11.90333,
+      "lon": 121.89,
+      "note": "1nm East of Bulabog Beaches — yellow triangle buoy",
+      "disputed": "Described as 1nm EAST of Bulabog Beach, but the longitude puts it WEST of Boracay."
+    }
+  },
+  "nonPointMarks": {
+    "ww": "Windward mark. Position set by the race committee on the day.",
+    "mark1": "Windward/leeward mark 1, set on the day.",
+    "mark2": "Windward/leeward mark 2, set on the day.",
+    "boracayIsland": "The whole of Boracay Island, not a point."
+  },
+  "courses": {
+    "4": {
+      "distanceNm": 30,
+      "legs": [
+        {
+          "mark": "ww",
+          "rounding": "PASS_OPT"
+        },
+        {
+          "mark": "boracayIsland",
+          "rounding": "PASS_STBD"
+        },
+        {
+          "mark": "carabao",
+          "rounding": "PORT"
+        },
+        {
+          "mark": "boracayIsland",
+          "rounding": "PASS_PORT"
+        }
+      ]
+    },
+    "5": {
+      "distanceNm": 31,
+      "legs": [
+        {
+          "mark": "ww",
+          "rounding": "PASS_OPT"
+        },
+        {
+          "mark": "boracayIsland",
+          "rounding": "PASS_STBD"
+        },
+        {
+          "mark": "tablas",
+          "rounding": "PORT"
+        },
+        {
+          "mark": "boracayIsland",
+          "rounding": "PASS_PORT"
+        },
+        {
+          "mark": "ww",
+          "rounding": "PASS_STBD"
+        }
+      ]
+    },
+    "6": {
+      "distanceNm": 14,
+      "legs": [
+        {
+          "mark": "ww",
+          "rounding": "PASS_OPT"
+        },
+        {
+          "mark": "boracayIsland",
+          "rounding": "STBD_ROUND"
+        }
+      ]
+    },
+    "7": {
+      "distanceNm": 27,
+      "legs": [
+        {
+          "mark": "ww",
+          "rounding": "PASS_OPT"
+        },
+        {
+          "mark": "boracayIsland",
+          "rounding": "PASS_STBD"
+        },
+        {
+          "mark": "carabao",
+          "rounding": "PORT"
+        },
+        {
+          "mark": "boracayIsland",
+          "rounding": "PASS_PORT"
+        },
+        {
+          "mark": "ww",
+          "rounding": "PASS_STBD"
+        }
+      ]
+    },
+    "8": {
+      "distanceNm": 10,
+      "legs": [
+        {
+          "mark": "ww",
+          "rounding": "PASS_OPT"
+        },
+        {
+          "mark": "willys",
+          "rounding": "PORT"
+        },
+        {
+          "mark": "nasog",
+          "rounding": "PORT"
+        },
+        {
+          "mark": "ww",
+          "rounding": "PORT"
+        }
+      ]
+    },
+    "9": {
+      "distanceNm": 19,
+      "legs": [
+        {
+          "mark": "ww",
+          "rounding": "PASS_OPT"
+        },
+        {
+          "mark": "boracayIsland",
+          "rounding": "PASS_STBD"
+        },
+        {
+          "mark": "carabao",
+          "rounding": "STBD"
+        },
+        {
+          "mark": "boracayIsland",
+          "rounding": "PASS_STBD"
+        }
+      ]
+    },
+    "10": {
+      "distanceNm": 7,
+      "legs": [
+        {
+          "mark": "ww",
+          "rounding": "PASS_OPT"
+        },
+        {
+          "mark": "willys",
+          "rounding": "PORT"
+        },
+        {
+          "mark": "ww",
+          "rounding": "PORT"
+        },
+        {
+          "mark": "willys",
+          "rounding": "PORT"
+        },
+        {
+          "mark": "ww",
+          "rounding": "PASS_STBD"
+        }
+      ]
+    },
+    "11": {
+      "distanceNm": 18,
+      "legs": [
+        {
+          "mark": "ww",
+          "rounding": "PASS_OPT"
+        },
+        {
+          "mark": "boracayIsland",
+          "rounding": "PASS_STBD"
+        },
+        {
+          "mark": "carabao",
+          "rounding": "STBD"
+        },
+        {
+          "mark": "boracayIsland",
+          "rounding": "PASS_PORT"
+        },
+        {
+          "mark": "ww",
+          "rounding": "PASS_STBD"
+        }
+      ]
+    },
+    "WL1": {
+      "distanceNm": 4,
+      "note": "Start, Mark 1, Finish",
+      "legs": [
+        {
+          "mark": "mark1",
+          "rounding": "PORT"
+        }
+      ]
+    },
+    "WL2": {
+      "distanceNm": 8,
+      "note": "Start, 1, 2, 1, Finish",
+      "legs": [
+        {
+          "mark": "mark1",
+          "rounding": "PORT"
+        },
+        {
+          "mark": "mark2",
+          "rounding": "PORT"
+        },
+        {
+          "mark": "mark1",
+          "rounding": "PORT"
+        }
+      ]
+    },
+    "WL3": {
+      "distanceNm": 12,
+      "note": "Start, 1, 2, 1, 2, 1, Finish",
+      "legs": [
+        {
+          "mark": "mark1",
+          "rounding": "PORT"
+        },
+        {
+          "mark": "mark2",
+          "rounding": "PORT"
+        },
+        {
+          "mark": "mark1",
+          "rounding": "PORT"
+        },
+        {
+          "mark": "mark2",
+          "rounding": "PORT"
+        },
+        {
+          "mark": "mark1",
+          "rounding": "PORT"
+        }
+      ]
+    }
+  },
+  "rules": [
+    {
+      "ref": "SI 19.4",
+      "text": "Offshore race score is multiplied by 1.5. This is the most valuable race."
+    },
+    {
+      "ref": "SI 16.2",
+      "text": "One-turn penalty applies (not two-turns)."
+    },
+    {
+      "ref": "SI 10.6",
+      "text": "Starting >10 min late = 5% time penalty or DNS."
+    },
+    {
+      "ref": "SI 11.2",
+      "text": "Must call VHF 71 when within 2nm of Boracay finish line AND on crossing."
+    },
+    {
+      "ref": "SI 11.4",
+      "text": "Position reports required at 18:00, 00:00, 08:00, 12:00 PHT during offshore leg. SMS Race Office."
+    },
+    {
+      "ref": "SI 17.1",
+      "text": "Offshore absolute time limit is 15:00 Thursday 12 March 2026."
+    },
+    {
+      "ref": "SI 17.4",
+      "text": "P2P/Island inshore races: absolute finish 17:30 on race day."
+    },
+    {
+      "ref": "SI 17.3",
+      "text": "W/L races: 2.5hr time limit. DNF if >1hr after second boat in class finishes."
+    },
+    {
+      "ref": "SI 18.3",
+      "text": "Protest time limit is 90 minutes after last boat in class finishes last race of the day."
+    },
+    {
+      "ref": "SI 15",
+      "text": "Declaration form must be submitted within protest time limit after offshore race. Record engine hours."
+    },
+    {
+      "ref": "SI Appendix B",
+      "text": "W/W windward mark — RED flag below W = round PORT. GREEN flag below W = round STARBOARD."
+    },
+    {
+      "ref": "SI 6.2",
+      "text": "Offshore start is combined for all classes. BPI Series Flag is used as Warning Signal — not individual class flags."
+    },
+    {
+      "ref": "Scoring",
+      "text": "Offshore race score × 1.5. 1st = 1.5pts, 2nd = 3pts, 3rd = 4.5pts."
+    },
+    {
+      "ref": "Class flag",
+      "text": "Cruising Class flag is Yellow."
+    }
+  ],
+  "localNotes": [
+    "NE Monsoon (Amihan): local belief is more pressure on the right-hand (north) side of the beat. You reach the right side on PORT tack.",
+    "Carabao Island leaves a wind shadow about 0.3nm wide on its lee side. Avoid it upwind.",
+    "Wind often builds through the day: 20-28kt at the start, 32-42kt by afternoon. Plan reefs early.",
+    "Wind tends to oscillate 10-15 degrees every 8-15 minutes. Tack on headers.",
+    "Tidal current is typically 1.4-1.8kt setting southwest. Confirm on the day.",
+    "Calavite Pass had squalls of 30-52kt in 2025."
+  ],
+  "competitors": [
+    {
+      "name": "Allusive",
+      "type": "Lyons 47",
+      "notes": "2025 Boracay series winner and benchmark. Stays right on all beats to use NE pressure gradient. Won Race 1 2025 with only 2 tacks. Strong upwind boat. Give road on stbd tack."
+    },
+    {
+      "name": "Despacito",
+      "type": "Beneteau Oceanis 51.1",
+      "notes": "2025 runner-up. Tacked too early in Race 1 2025 — got headed on the left side and lost ground. Watch for early tack decisions. Strong in flat water. Tends to cover rather than play the shifts."
+    },
+    {
+      "name": "Neptunus III",
+      "type": "Cruising keel boat",
+      "notes": "2025 third place. Solid downwind performer. Sails a conservative middle-course strategy on the beat. Strong in the Tablas Strait reach leg. Monitor on long P2P courses."
+    }
+  ]
+}

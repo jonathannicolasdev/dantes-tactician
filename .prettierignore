@@ -1,0 +1,6 @@
+node_modules
+package-lock.json
+ui/tactician.html
+ui/coast.json
+ui/races.json
+*.db*
