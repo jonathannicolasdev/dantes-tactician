@@ -4,6 +4,7 @@ import { cosd, norm, rangeBearing, sind } from '../../src/engine/geo.ts';
 import { targets } from '../../src/engine/sailing.ts';
 import { choice, fast, field, following, windNow } from './fastest.js';
 import { $ } from './format.js';
+import { clockNow, drawSpots, paintSea, seaNow } from './sea.js';
 import { V, app, land, left } from './state.js';
 
 export const map = $('map'),
@@ -94,8 +95,10 @@ export function draw() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = c('sea');
   ctx.fillRect(0, 0, app.width, app.height);
+  const real = seaNow();
+  paintSea(ctx);
   const W0 = app.draft ? app.draft.wind : windNow(),
-    F = following() && !app.draft ? field() : null,
+    F = real ? real.actual : following() && !app.draft ? field() : null,
     line = (a, b) => {
       ctx.beginPath();
       ctx.moveTo(...a);
@@ -112,7 +115,7 @@ export function draw() {
   for (let y = 40, r = 0; y < app.height + 40; y += 74, r++)
     for (let x = 30 + (r % 2) * 50; x < app.width + 40; x += 100) {
       if (F) {
-        const w = F(unpx(x, y), app.run.clock);
+        const w = F(unpx(x, y), clockNow());
         a = norm(w.direction + 180);
         const z = Math.min(1.5, 0.45 + w.speed / 30);
         vx = sind(a) * z;
@@ -307,6 +310,7 @@ export function draw() {
     ctx.stroke();
     used.push([x - 8, y - 8, x + 8, y + 8]);
   }
+  drawSpots(ctx, c('hot'), c('bg'));
   // Step numbers, matching the list
   thisLeg.slice(0, 9).forEach((q, i) => {
     const mid = alongPath(i ? pathOf(q) : [app.run.boat, ...pathOf(q).slice(1)], 0.5).p,
@@ -409,5 +413,3 @@ export function draw() {
   font(13);
   text(`${mi} nautical mile${mi > 1 ? 's' : ''}, north is up`, sx, sy - 15, c('ink'));
 }
-
-// ── Words

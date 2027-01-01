@@ -3,6 +3,7 @@ import { onLand } from '../../src/engine/plan.ts';
 import { draw, fitAll, fitLeg, map, px, unpx } from './chart.js';
 import { $ } from './format.js';
 import { place, render } from './screens.js';
+import { tapped } from './sea.js';
 import { app, land, snap } from './state.js';
 
 const zoom = (f, x = app.width / 2, y = app.height / 2) => {
@@ -125,7 +126,7 @@ map.onpointerup = map.onpointercancel = (e) => {
     app.undo.push(d.before);
     if (!place(unpx(...d.start))) app.undo.pop();
     else render();
-  }
+  } else if (e.type === 'pointerup' && d && !d.moved && !d.boat && app.mode === 'plan' && !app.playing)
+    tapped(unpx(...d.start));
+  else if (d?.moved) draw(); // repaint the sea sharply after dragging
 };
-
-// ── Guides

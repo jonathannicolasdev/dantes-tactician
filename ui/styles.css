@@ -578,9 +578,7 @@ dd {
   color: var(--soft);
   margin-top: 16px;
 }
-[hidden] {
-  display: none !important;
-}
+
 #pick {
   position: fixed;
   inset: 0;
@@ -800,4 +798,123 @@ dd {
   width: 100%;
   margin: 22px 0 14px;
   min-height: 48px;
+}
+
+/* Real sea */
+#sea {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin-top: 16px;
+}
+#seapick {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+#days {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 10px 0;
+}
+#days button {
+  padding: 6px 2px;
+  line-height: 1.2;
+  font-size: 14px;
+}
+#days small {
+  display: block;
+  font-size: 13px;
+}
+#daylive {
+  grid-column: 1 / -1;
+}
+#seapick [aria-pressed='true'],
+#days [aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+}
+#seabody p {
+  font-size: 15px;
+  margin-bottom: 8px;
+}
+#key {
+  height: 16px;
+  border-radius: 8px;
+  background: linear-gradient(
+    90deg,
+    rgb(236 244 241),
+    rgb(176 219 233) 18%,
+    rgb(132 194 219) 35%,
+    rgb(96 167 201) 52%,
+    rgb(56 116 158)
+  );
+  border: 1px solid var(--line);
+}
+:root[data-light='dusk'] #key {
+  background: linear-gradient(90deg, rgb(74 112 126), rgb(31 62 78) 35%, rgb(9 25 35));
+}
+:root[data-light='night'] #key {
+  background: linear-gradient(90deg, rgb(58 27 21), rgb(22 10 9) 35%, rgb(5 2 3));
+}
+#seabody #keytext {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--soft);
+}
+#seabody #seanote {
+  color: var(--soft);
+  font-size: 14px;
+}
+#newsea {
+  width: 100%;
+  min-height: 44px;
+}
+.see {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--tint);
+  border-radius: 10px;
+  padding: 10px 10px 10px 14px;
+  margin-top: 16px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.see button {
+  flex: none;
+  min-height: 44px;
+  font-weight: 700;
+  color: var(--hot);
+}
+#spot {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 68px;
+  margin: 0 auto;
+  max-width: 440px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  background: var(--bg);
+  border-radius: 12px;
+  padding: 8px 8px 8px 14px;
+  border: 1px solid var(--line);
+}
+#spot span {
+  flex: 1;
+  line-height: 1.25;
+}
+#spot button {
+  flex: none;
+}
+
+[hidden] {
+  display: none !important;
 }

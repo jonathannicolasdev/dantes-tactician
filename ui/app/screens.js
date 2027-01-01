@@ -11,6 +11,7 @@ import { step } from './guides.js';
 import { net } from './network.js';
 import { badge, readouts, showDiff, showPlan, sliders } from './panel.js';
 import { halt, restart, sail } from './playback.js';
+import { clearSpot } from './sea.js';
 import { P, V, ageMin, app, compute, land, left, pushUndo, replan, store } from './state.js';
 
 app.hintTimer = 0;
@@ -71,6 +72,7 @@ export function render() {
 export function open(m) {
   if (app.playing) halt();
   app.mode = m;
+  clearSpot();
   hint(m === 'move' ? 'Tap where the boat is' : '');
   $('panel').scrollTop = 0;
   if (m === 'wind') {
@@ -104,6 +106,7 @@ export function place(p, refit) {
   if (onLand(p, land())) return (hint("That's on land. Pick a spot in the water.", 2500), false);
   app.run.boat = p;
   app.run.trail = [];
+  delete app.run.detour;
   app.run.posAt = Date.now();
   hint('');
   replan();
@@ -115,7 +118,7 @@ export function place(p, refit) {
 export function change(f) {
   pushUndo();
   f();
-  replan();
+  return replan();
 }
 
 const spots = () => [

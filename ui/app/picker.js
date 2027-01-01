@@ -145,5 +145,3 @@ $('wipe').onclick = () => {
   $('panel').scrollTop = 0;
   hint('Everything is back to the start. Press Back to undo.', 4000);
 };
-
-// ── Live data. Only when served from this computer by `npm run map`.

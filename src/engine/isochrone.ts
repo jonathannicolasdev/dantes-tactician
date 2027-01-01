@@ -217,6 +217,34 @@ export function timeThrough(boat: Boat, pts: LatLon[], t0: number, field: Field,
   return t - t0;
 }
 
+/** Sails a set path through any wind and notes the time at each point on the way. In a hole the boat barely moves, but it never stops for good. */
+export function sailPath(boat: Boat, path: LatLon[], t0: number, field: Field, current: Current, pieceNm = 1) {
+  const log = [{ nm: 0, minutes: 0 }];
+  let t = t0,
+    nm = 0,
+    stuck = 0; // minutes in which wind and current together give no real progress
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i - 1]!,
+      b = path[i]!,
+      d = rangeBearing(a, b).distanceNm,
+      n = Math.max(1, Math.min(80, Math.ceil(d / pieceNm)));
+    for (let q = 0; q < n; q++) {
+      const x = between(a, b, q / n),
+        y = between(a, b, (q + 1) / n),
+        r = routeToMark(boat, x, y, field(between(x, y, 0.5), t), current),
+        part = d / n,
+        slowest = (part / 0.25) * 60;
+      const took =
+        r.kind === 'unreachable' ? slowest : r.kind === 'direct' ? r.minutes : r.starboardMinutes + r.portMinutes;
+      if (took >= slowest) stuck += slowest;
+      t += Math.min(slowest, took);
+      nm += part;
+      log.push({ nm, minutes: t - t0 });
+    }
+  }
+  return { minutes: t - t0, log, stuck };
+}
+
 /** Seconds lost in turns along a set of steps, in minutes. */
 export const turnTime = (boat: Boat, steps: Step[]) =>
   steps.slice(1).reduce((a, s, i) => a + turnCost(boat, steps[i]!, s), 0);

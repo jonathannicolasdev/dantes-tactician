@@ -6,7 +6,8 @@ import { choice, fast, following } from './fastest.js';
 import { $, calm, esc, time } from './format.js';
 import { gpsOff, pullWind } from './live.js';
 import { net } from './network.js';
-import { roundMark, turnWord } from './panel.js';
+import { badge, roundMark, turnWord } from './panel.js';
+import { clearSpot, sailed } from './sea.js';
 import { back, change, hint, render } from './screens.js';
 import { V, app, compute, left, mag, pushUndo, replan, sides, store } from './state.js';
 
@@ -16,7 +17,7 @@ export function halt(quiet) {
   cancelAnimationFrame(app.player.raf);
   const mid = app.player.t > 0,
     was = left()[0];
-  if (mid && was) app.run.clock += was.minutes * (app.player.k ?? 0);
+  if (mid && was) app.run.clock += (app.player.minutes ?? was.minutes) * (app.player.k ?? 0);
   app.playing = false;
   Object.assign(app.player, {
     paused: false,
@@ -25,6 +26,8 @@ export function halt(quiet) {
     t: 0,
     rest: null,
     k: 0,
+    minutes: null,
+    sog: null,
   });
   $('turnflag').textContent = '';
   if (!quiet) {
@@ -42,6 +45,8 @@ export function restart(watch) {
   app.run.passed = 0;
   app.run.clock = 0;
   app.run.trail = [];
+  delete app.run.detour;
+  clearSpot();
   app.run.posAt = Date.now();
   replan();
   render();
@@ -76,7 +81,10 @@ function stepOnce() {
           : -norm(prev.heading - q.heading)
         : diff(q.heading, prev.heading)
       : 0;
-  const share = q.minutes / Math.max(...app.plan.steps.map((x) => x.minutes)),
+  const real = sailed([a, ...pathOf(q).slice(1)]),
+    took = real ? real.minutes : q.minutes;
+  app.player.minutes = took;
+  const share = Math.min(2.2, took / Math.max(...app.plan.steps.map((x) => x.minutes))),
     T1 = calm || !prev ? 0 : w === 'Turn' && !roundMark(prev, q) ? 500 : 1700,
     T2 = calm ? 1 : 900 + 2300 * share;
   if (T1) {
@@ -90,7 +98,9 @@ function stepOnce() {
         ? `<b>Turn</b>${roundMark(prev, q) ? `at ${esc(prev.stop.name)} to` : 'to'} ${mag(q.heading)}`
         : `<b>${w}!</b>${roundMark(prev, q) ? `At ${esc(prev.stop.name)}. ` : ''}${w === 'Tack' ? 'Front' : 'Back'} of the boat through the wind, to ${mag(q.heading)}`;
   render();
-  let last = performance.now();
+  clearSpot();
+  let last = performance.now(),
+    lastBadge = 0;
   const tick = (t) => {
     const dt = Math.max(0, Math.min(100, t - last));
     last = t;
@@ -104,16 +114,34 @@ function stepOnce() {
         q.heading + (q.endHeading === undefined ? 0 : diff(q.endHeading, q.heading) * (app.player.k ?? 0));
       if ($('turnflag').textContent) $('turnflag').textContent = '';
       const k = calm ? 1 : Math.min(1, (app.player.t - T1) / T2);
-      const on = alongPath([a, ...pathOf(q).slice(1)], k);
+      const on = alongPath([a, ...pathOf(q).slice(1)], real ? distanceAt(real.log, k) : k);
       app.run.boat = on.p;
       app.player.rest = on.rest;
       app.player.k = k;
       if (k >= 1) return arrive(q);
     }
+    if (real && t - lastBadge > 160) {
+      lastBadge = t;
+      badge();
+    }
     draw();
     app.player.raf = requestAnimationFrame(tick);
   };
   app.player.raf = requestAnimationFrame(tick);
+}
+
+/** How much of the distance is done after this share of the time. Slow in holes, quick in puffs. */
+function distanceAt(log, share) {
+  const total = log.at(-1),
+    t = share * total.minutes;
+  const i = Math.max(
+      1,
+      log.findIndex((x) => x.minutes >= t),
+    ),
+    a = log[i - 1],
+    b = log[i];
+  app.player.sog = ((b.nm - a.nm) / (b.minutes - a.minutes)) * 60;
+  return Math.min(1, (a.nm + ((b.nm - a.nm) * (t - a.minutes)) / (b.minutes - a.minutes)) / total.nm);
 }
 
 function arrive(q) {
@@ -123,18 +151,22 @@ function arrive(q) {
   };
   for (const p of pathOf(q).slice(1, -1)) app.run.trail.push(p);
   app.run.done++;
-  app.run.clock += q.minutes;
+  app.run.clock += app.player.minutes ?? q.minutes;
   Object.assign(app.player, {
     t: 0,
     hd: null,
     rest: null,
     k: 0,
+    minutes: null,
+    sog: null,
   });
   const n = left()[0];
-  if (!n || n.stop !== q.stop) app.run.passed = app.plan.all.indexOf(q.stop) + 1;
+  const reached = !n || n.stop !== q.stop;
+  if (reached && q.stop.detour) delete app.run.detour;
+  else if (reached) app.run.passed = app.plan.all.indexOf(q.stop) + 1;
   store.set();
-  if (n && n.stop !== q.stop && V().south) fitLeg();
-  if (app.player.all && n) return stepOnce();
+  if (n && n.stop !== q.stop && V().south && !q.stop.detour) fitLeg();
+  if (app.player.all && n && !(app.player.all === 'spot' && reached)) return stepOnce();
   app.playing = false;
   app.player.all = false;
   render();
@@ -163,8 +195,6 @@ $('speed').onclick = () => {
   }[app.player.speed];
   $('speed').textContent = `${app.player.speed}×`;
 };
-// What each choice really does here, from where the boat is now.
-
 // What each choice really does here, from where the boat is now.
 export function showTurns() {
   const at = (z) => {

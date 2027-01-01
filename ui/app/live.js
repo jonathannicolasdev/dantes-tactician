@@ -64,8 +64,6 @@ export async function pullWind() {
   }
 }
 // Whatever you last told the bot shows up here too. The newest report wins.
-
-// Whatever you last told the bot shows up here too. The newest report wins.
 async function pullBot() {
   try {
     const d = await ask('/api/state');
@@ -157,5 +155,3 @@ if (served) {
     if (net.wind) pullWind();
   }, 10 * 60000);
 }
-
-// ── Start

@@ -8,6 +8,7 @@ import { $, time } from './format.js';
 import { ask, served } from './network.js';
 import { halt } from './playback.js';
 import { render } from './screens.js';
+import { sea, seaNow, windHere } from './sea.js';
 import { V, app, land, left, replan, store, wind } from './state.js';
 
 app.simplePlan = app.plan;
@@ -27,7 +28,7 @@ export const fast = {
   simpleMin: 0,
 };
 
-const water = () => {
+export const water = () => {
   const R = V();
   return (waters[R.pack] ??= new Water(
     R.chart,
@@ -49,6 +50,8 @@ export const choice = () => fast.on[app.run.venue]; // undefined, 'simple' or 'f
 export const following = () => !!app.plan.fast;
 
 export function field() {
+  const real = seaNow();
+  if (real) return real.expected; // shadows and headlands, but not puffs: nobody can predict those
   const g = fast.grid[V().area];
   if (fast.kind === 'live' && g) return gridField(g, g.opened);
   return fast.kind === 'same'
@@ -62,8 +65,18 @@ const tidyWind = (w) => ({
   gust: w.gust ? Math.round(w.gust) : 0,
 });
 
-export const windNow = () =>
-  following() ? tidyWind((left()[0] ?? app.plan.steps.at(-1))?.wind ?? app.run.wind) : app.run.wind;
+export const windNow = () => {
+  const here = windHere();
+  if (here) return tidyWind(here);
+  return following() ? tidyWind((left()[0] ?? app.plan.steps.at(-1))?.wind ?? app.run.wind) : app.run.wind;
+};
+
+/** The live forecast for a whole race area, kept for half an hour. */
+export async function loadGrid(area) {
+  if (!(fast.grid[area]?.opened > Date.now() - 30 * 60000))
+    fast.grid[area] = { ...(await ask(`/api/grid?area=${area}`)), opened: Date.now() };
+  return fast.grid[area];
+}
 
 export async function findFast() {
   const job = ++fast.job;
@@ -74,14 +87,9 @@ export async function findFast() {
   if (!choice()) return;
   fast.busy = 1;
   render();
-  if (fast.kind === 'live' && !(fast.grid[V().area]?.opened > Date.now() - 30 * 60000)) {
+  if (!sea.real && fast.kind === 'live') {
     try {
-      const area = V().area,
-        g = await ask(`/api/grid?area=${area}`);
-      fast.grid[area] = {
-        ...g,
-        opened: Date.now(),
-      };
+      await loadGrid(V().area);
     } catch (e) {
       if (job === fast.job) {
         fast.busy = 0;
@@ -97,15 +105,18 @@ export async function findFast() {
       ...app.run.boat,
     },
     t0 = app.run.clock,
-    stops = app.simplePlan.all.slice(app.run.passed).filter((x) => !x.soft),
-    sea = water(),
+    stops = [
+      ...(app.run.detour ? [app.simplePlan.legs[0].to] : []),
+      ...app.simplePlan.all.slice(app.run.passed).filter((x) => !x.soft),
+    ],
+    clear = water(),
     steps = [];
   let t = t0,
     p = from0,
     fail = app.simplePlan.legs.length === 0;
   for (const to of stops) {
     if (fail) break;
-    const g = search(boat, p, to, t, f, app.run.current, sea, steps.at(-1));
+    const g = search(boat, p, to, t, f, app.run.current, clear, steps.at(-1));
     let v,
       since = performance.now();
     fast.show = fast.show.slice();
@@ -214,11 +225,11 @@ export function showFast() {
             ? 'The simple route has no clear way in this wind, but the search found one.'
             : small
               ? 'No real gain here. The simple route is already about as fast.'
-              : `Fastest saves about ${time(gain)}. Both times use the same changing wind.`) +
+              : `Fastest saves about ${time(gain)}. ${sea.real ? 'Both times allow for wind shadows, but not puffs, which nobody can predict.' : 'Both times use the same changing wind.'}`) +
       (f && !fast.note && !app.run.done && app.simplePlan.legs.some((l) => l.practice)
         ? ' Your Simple route has extra practice gybes, so choose Few turns for a fair comparison.'
         : '') +
-      (f && !fast.note && !app.run.done && on === 'simple' && fast.kind !== 'same'
+      (f && !fast.note && !app.run.done && on === 'simple' && !sea.real && fast.kind !== 'same'
         ? ' The steps below show the simple route as before, in steady wind, so their time differs a little.'
         : '');
   const opts = [
@@ -229,6 +240,7 @@ export function showFast() {
     h = opts.map(([v, n]) => `<option value="${v}">${n}</option>`).join('');
   if ($('fwind').innerHTML !== h) $('fwind').innerHTML = h;
   $('fwind').value = fast.kind;
+  $('fwind').parentElement.hidden = sea.real; // the real sea sets the wind
   $('frings').checked = fast.rings;
 }
 
@@ -263,5 +275,3 @@ $('frings').onchange = (e) => {
   store.set();
   draw();
 };
-
-// ── Choosing a race

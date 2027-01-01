@@ -29,6 +29,14 @@ A short training race, the Busuanga Cup in four stages or as a whole, and the Bo
 
 ![Choosing a race](docs/screenshots/choose-race.png)
 
+### Read the water
+
+In **Real sea**, the colour of the water shows the wind, as it does on the water. Pale and smooth is a hole. Darker is a puff. Whitecaps mean strong wind. Land throws a wind shadow, so on light days you often have to go wide to find the breeze. The app points out better wind in sight and whether it pays to go there, or you can tap the sea and sail to it yourself.
+
+![Real sea: darker water has more wind](docs/screenshots/real-sea.png)
+
+The broad wind can come from a live forecast. The shadows, puffs and holes are simulated on top, because no weather service can see them. **Steady wind** switches all of it off.
+
 ### Find the fastest route
 
 An optional add-on, off by default and remembered for each race. It spreads out from the boat in small time steps, keeps the furthest points, stays off the coast and Apo Reef, and traces back from the finish. This is called isochrone routing. You can switch between **Simple** and **Fastest** at any time.
@@ -88,6 +96,7 @@ The bot answers only your user ID, in a private chat, and opens no network ports
 - **The Busuanga data is from 2025** and is marked practice only. Boracay is from 2026.
 - **Four Boracay marks are disputed** in the source data, so nothing here will navigate to them.
 - **Start lines, windward marks and the gates between stages are examples.** The race committee sets the real ones.
+- **The real sea is a simulation.** Shadow lengths, puff sizes and the stronger wind near Calavite are estimates. It teaches the habit of looking for wind. It can't show you where the wind is today.
 - **Live wind and current are computer models,** not measurements. The current is weak near coasts and in narrow passes.
 
 ## How it works
@@ -99,6 +108,7 @@ Your reports · phone GPS · weather services
            ├── sailing.ts       laylines, leeway, current, reefing
            ├── plan.ts          ordered steps that avoid land
            ├── isochrone.ts     fastest-route search
+           ├── sea.ts           wind shadows, puffs, holes and waves
            └── parse.ts         reads typed wind and positions
                   │
       ┌───────────┴───────────┐

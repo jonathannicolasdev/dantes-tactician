@@ -39,7 +39,21 @@
      "keep": 8
     }
    ],
-   "margin": 0.35
+   "margin": 0.35,
+   "sea": {
+    "cellNm": 0.7,
+    "patchNm": 3,
+    "longestShadowNm": 14,
+    "lookNm": 4,
+    "zones": [
+     {
+      "lat": 13.52,
+      "lon": 120.08,
+      "radiusNm": 14,
+      "boost": 1.5
+     }
+    ]
+   }
   },
   "boracay": {
    "pack": "boracay",
@@ -70,7 +84,14 @@
      "tip": "The island blocks the wind for about 0.3 miles on its sheltered side. Avoid it when sailing upwind."
     }
    ],
-   "margin": 0.1
+   "margin": 0.1,
+   "sea": {
+    "cellNm": 0.12,
+    "patchNm": 0.45,
+    "longestShadowNm": 1.6,
+    "lookNm": 0.8,
+    "zones": []
+   }
   }
  },
  "points": {

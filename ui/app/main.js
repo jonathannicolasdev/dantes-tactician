@@ -10,6 +10,7 @@ import './panel.js';
 import { pick } from './picker.js';
 import './playback.js';
 import { render } from './screens.js';
+import { retime, sea, useLive } from './sea.js';
 import { app, compute, fresh, races, store } from './state.js';
 
 const saved = store.get();
@@ -22,13 +23,14 @@ if (saved?.s && races[saved.s.venue] && Number.isFinite(saved.s.boat?.lat)) {
     trail: saved.s.trail ?? [],
   };
   app.light = saved.light ?? 'bright';
-  app.plan = app.simplePlan = compute(app.run);
   Object.assign(fast, {
     on: saved.fast?.on ?? {},
     kind: saved.fast?.kind ?? 'example',
     rings: saved.fast?.rings ?? true,
   });
   if (fast.kind === 'live' && !served) fast.kind = 'example';
+  Object.assign(sea, { real: saved.sea?.real ?? true, seed: saved.sea?.seed ?? 1 });
+  app.plan = app.simplePlan = retime(compute(app.run));
 }
 
 const restored = !!(saved?.s && races[saved.s.venue]);
@@ -52,6 +54,7 @@ ro.observe($('chart'));
 render();
 
 if (!restored) pick(true);
+else if (saved.sea?.live && served) useLive();
 else findFast();
 
 document.fonts?.ready.then(draw);

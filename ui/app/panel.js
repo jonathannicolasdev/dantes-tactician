@@ -6,6 +6,7 @@ import { fast, following, showFast, windNow } from './fastest.js';
 import { $, esc, nm, side, three, time, word } from './format.js';
 import { isModel, net, served } from './network.js';
 import { showTurns } from './playback.js';
+import { seaNow, showSea } from './sea.js';
 import { P, V, ageMin, app, compute, left, mag, races, wind } from './state.js';
 
 const arrow = (dir) =>
@@ -14,10 +15,8 @@ const arrow = (dir) =>
 export function badge() {
   const w = app.draft ? app.draft.wind : windNow();
   $('badge').innerHTML =
-    `${arrow(w.direction)}<span><b>${w.speed} knots</b><small>from ${word(toMagnetic(w.direction, P().magneticVariation))}, ${mag(w.direction)}</small></span>`;
+    `${arrow(w.direction)}<span><b>${w.speed} knots</b><small>from ${word(toMagnetic(w.direction, P().magneticVariation))}, ${mag(w.direction)}</small>${app.playing && app.player.sog ? `<small>boat speed ${app.player.sog.toFixed(1)}</small>` : ''}</span>`;
 }
-// Boat seen from above with the wind on it
-
 // Boat seen from above with the wind on it
 function rose(step) {
   const el = $('rose');
@@ -36,8 +35,6 @@ function rose(step) {
   <g transform="translate(${x * 42} ${y * 42}) rotate(${rel + 180})"><path d="M0 12 9-6H3V-16H-3V-6H-9Z" transform="rotate(180)" fill="var(--hot)" stroke="var(--bg)" stroke-width="1.5"/></g>`;
 }
 // The shorter way round decides it: past the bow is a tack, past the stern is a gybe.
-
-// The shorter way round decides it: past the bow is a tack, past the stern is a gybe.
 export const roundMark = (a, b) => a && a.stop !== b.stop;
 
 export const turnWord = (a, b) => (a.tack === b.tack ? 'Turn' : a.twa + b.twa < 180 ? 'Tack' : 'Gybe');
@@ -52,10 +49,11 @@ const bends = (q) => q.endHeading !== undefined && Math.abs(diff(q.endHeading, q
 
 export function showPlan() {
   showFast();
+  showSea();
   const l = left(),
     now = l[0],
     w = windNow(),
-    r = following() ? reefAdvice(boat, wind(w)) : app.plan.reef,
+    r = following() || seaNow() ? reefAdvice(boat, wind(w)) : app.plan.reef,
     stale = ageMin(),
     bad = app.plan.bad,
     al = $('alert');
@@ -71,7 +69,8 @@ export function showPlan() {
     $('sub').textContent = `Your wind report is ${time(stale)} old. That's too old to plan with.`;
   } else if (!now) {
     $('head').textContent = "You're there";
-    $('sub').textContent = `You finished ${V().name}. What next?`;
+    $('sub').textContent =
+      `You finished ${V().name}${seaNow() && app.run.clock ? ` in ${time(app.run.clock)}` : ''}. What next?`;
   } else if (bad) {
     $('head').textContent = 'No clear route';
     $('sub').textContent =
@@ -114,23 +113,28 @@ export function showPlan() {
     f =
       (!now && !old) || (following() && fast.kind === 'live')
         ? null
-        : app.run.windAt && app.run.wind.speed < 5 && stale <= 20
+        : app.simplePlan.stuck
           ? [
-              `Only ${app.run.wind.speed} knots of wind. The boat will barely move, so the times are very rough.`,
+              "There isn't enough wind to beat the current here, so parts of this take hours. A real crew would anchor and wait, or the race would be shortened.",
               'Try more wind',
             ]
-          : !app.run.windAt
-            ? ['This is example wind, not live.', 'Set wind']
-            : stale > 20
-              ? [`Your wind is ${time(stale)} old.`, 'Update']
-              : !app.run.currentAt && !V().calm
-                ? [
-                    app.run.current.speed
-                      ? 'The current is a typical value, not observed.'
-                      : "Current isn't set, so it's left out.",
-                    'Set current',
-                  ]
-                : null;
+          : app.run.windAt && app.run.wind.speed < 5 && stale <= 20
+            ? [
+                `Only ${app.run.wind.speed} knots of wind. The boat will barely move, so the times are very rough.`,
+                'Try more wind',
+              ]
+            : !app.run.windAt
+              ? ['This is example wind, not live.', 'Set wind']
+              : stale > 20
+                ? [`Your wind is ${time(stale)} old.`, 'Update']
+                : !app.run.currentAt && !V().calm
+                  ? [
+                      app.run.current.speed
+                        ? 'The current is a typical value, not observed.'
+                        : "Current isn't set, so it's left out.",
+                      'Set current',
+                    ]
+                  : null;
   fix.hidden = !f;
   if (f) {
     fix.firstElementChild.textContent = f[0];
@@ -144,7 +148,7 @@ export function showPlan() {
       const p = l[i - 1],
         t = p && turnWord(p, q),
         arrive = !l[i + 1] || l[i + 1].stop !== q.stop;
-      return `<li class="${i ? '' : 'now'}"><i>${i + 1}</i><div><b>${roundMark(p, q) ? `${p.stop.guide ? 'At' : 'Round'} ${esc(p.stop.name)}${p.stop.side ? ` (keep it on your ${p.stop.side === 'port' ? 'left' : 'right'})` : ''}, then ${t === 'Turn' ? 'steer' : `${t.toLowerCase()} to`}` : i ? `${t} to` : 'Steer'} ${mag(q.heading)}</b><span>${i ? `${explain[t][0].toUpperCase() + explain[t].slice(1)}. ` : ''}Wind on your ${side(q.tack)}${q.wind ? `, ${Math.round(q.wind.speed)} knots` : ''}, ${nm(q.distanceNm)}${bends(q) ? `, following the wind to ${mag(q.endHeading)}` : ''}${arrive ? `, to ${esc(q.stop.name)}` : ''}</span></div><em>${time(q.minutes)}</em>${t === 'Tack' || t === 'Gybe' ? `<button class="how" data-i="${i}">Show me how to ${t.toLowerCase()}</button>` : ''}</li>`;
+      return `<li class="${i ? '' : 'now'}"><i>${i + 1}</i><div><b>${roundMark(p, q) ? `${p.stop.guide || p.stop.detour ? 'At' : 'Round'} ${esc(p.stop.name)}${p.stop.side ? ` (keep it on your ${p.stop.side === 'port' ? 'left' : 'right'})` : ''}, then ${t === 'Turn' ? 'steer' : `${t.toLowerCase()} to`}` : i ? `${t} to` : 'Steer'} ${mag(q.heading)}</b><span>${i ? `${explain[t][0].toUpperCase() + explain[t].slice(1)}. ` : ''}Wind on your ${side(q.tack)}${q.wind ? `, ${Math.round(q.wind.speed)} knots` : ''}, ${nm(q.distanceNm)}${bends(q) ? `, following the wind to ${mag(q.endHeading)}` : ''}${arrive ? `, to ${esc(q.stop.name)}` : ''}</span></div><em>${time(q.minutes)}</em>${t === 'Tack' || t === 'Gybe' ? `<button class="how" data-i="${i}">Show me how to ${t.toLowerCase()}</button>` : ''}</li>`;
     });
     const rest = l.slice(4);
     if (rest.length)
@@ -191,7 +195,7 @@ export function showPlan() {
     why.push(
       `It stays at least ${V().margin} miles off the coast, except close to a start, mark or guide point${V().hazards.some((h) => h.keep) ? ', and 8 miles from the middle of Apo Reef' : ''}. It still knows nothing about depths.`,
     );
-    if (!V().south && fast.kind === 'example')
+    if (!V().south && !seaNow() && fast.kind === 'example')
       why.push(
         'It knows every wind shift in advance. You will not, so treat the time saved as the most you could hope for.',
       );
@@ -228,11 +232,13 @@ export function showPlan() {
           [
             'This route',
             `${
-              {
-                live: 'Live forecast across the whole area, hour by hour. As if you started now.',
-                same: 'The same wind everywhere, all the time.',
-                example: 'A made-up changing wind, for practice.',
-              }[fast.kind]
+              seaNow()
+                ? 'Found in the wind you could expect here, shadows included.'
+                : {
+                    live: 'Live forecast across the whole area, hour by hour. As if you started now.',
+                    same: 'The same wind everywhere, all the time.',
+                    example: 'A made-up changing wind, for practice.',
+                  }[fast.kind]
             } ${Math.round(w.speed)} knots from ${mag(w.direction)} on this step.`,
           ],
         ]
@@ -241,6 +247,14 @@ export function showPlan() {
       'Wind',
       `${app.run.wind.speed} knots from ${mag(app.run.wind.direction)}${app.run.wind.gust > app.run.wind.speed ? `, gusts ${app.run.wind.gust}` : ', no gust given'}. ${app.run.windAt ? `${isModel(app.run.windSrc) ? `From ${app.run.windSrc}` : app.run.windSrc === 'bot' ? 'From the bot' : 'You set it'}, ${stale < 1 ? 'just now' : time(stale) + ' ago'}.` : 'Example.'}`,
     ],
+    ...(seaNow()
+      ? [
+          [
+            'Waves',
+            `About ${seaNow().waves(app.run.boat, w).toFixed(1)} m here. Estimated from the wind and the open water it has crossed.`,
+          ],
+        ]
+      : []),
     [
       'Current',
       app.run.current.speed
@@ -315,5 +329,3 @@ export function readouts() {
   $('csv').textContent = +$('cs').value ? `${$('cs').value} knots` : 'none';
   $('cdv').textContent = `${three(+$('cd').value)}° ${word(+$('cd').value)}`;
 }
-
-// ── Screens

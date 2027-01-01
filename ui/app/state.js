@@ -8,6 +8,7 @@ import { passedSouth, startOf, stopsFor } from '../course.ts';
 import data from '../races.json';
 import { fast, findFast } from './fastest.js';
 import { packs, three } from './format.js';
+import { retime, sea } from './sea.js';
 
 /** Shared, changing state. `run` is the current race: boat, wind, current and progress. */
 export const app = {};
@@ -62,8 +63,6 @@ export const fresh = (id) => {
   };
 };
 // A race you can sail straight opens on Few, so its time is the real one.
-
-// A race you can sail straight opens on Few, so its time is the real one.
 export const open0 = (id) => {
   const st = fresh(id),
     few = compute({
@@ -104,6 +103,7 @@ export const store = {
         'dantes-v3',
         JSON.stringify({
           s: app.run,
+          sea: { real: sea.real, live: sea.live, seed: sea.seed },
           light: app.light,
           fast: {
             on: fast.on,
@@ -147,12 +147,22 @@ export function compute(st) {
     target = all.at(-1);
   const stops =
     st.passed >= all.length - 1 && rangeBearing(st.boat, target).distanceNm < 0.05 ? [] : all.slice(st.passed); // already there: nothing to plan
+  if (st.detour) stops.unshift({ ...st.detour, detour: true }); // a place you chose to sail to first
   const build = (practice) => {
     let from = st.boat;
     return stops.map((to) => {
       const l = {
         to,
-        ...planRoute(boat, from, to, wind(st.wind), st.current, coast[Ve.pack], st.zig, practice),
+        ...planRoute(
+          boat,
+          from,
+          to,
+          wind(st.wind),
+          st.current,
+          coast[Ve.pack],
+          to.detour ? 1 : st.zig,
+          practice && !to.detour,
+        ),
       };
       from = to;
       return l;
@@ -218,11 +228,10 @@ const atStart = () => rangeBearing(app.run.boat, startOf(V())).distanceNm < 0.03
 
 export const replan = () => {
   app.run.done = 0;
+  app.better = null;
   if (atStart()) app.run.axis = app.run.wind.direction;
   if (V().south) app.run.passed = passedSouth(allStops(app.run), app.run.boat);
-  app.plan = app.simplePlan = compute(app.run);
+  app.plan = app.simplePlan = retime(compute(app.run));
   store.set();
-  findFast();
+  return findFast();
 };
-
-// ── Map

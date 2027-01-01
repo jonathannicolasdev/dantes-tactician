@@ -44,5 +44,3 @@ export const nm = (d) => `${d < 10 ? d.toFixed(1) : Math.round(d)} miles`;
 export const side = (t) => (t === 'starboard' ? 'right' : 'left');
 
 export const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-
-// ── State. Directions are stored in true degrees and shown in magnetic.

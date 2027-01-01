@@ -29,6 +29,9 @@
         </div>
         <div id="turnflag" role="status"></div>
         <div id="hint" role="status"></div>
+        <div id="spot" hidden>
+          <span></span><button id="spotgo" class="go">Sail there</button><button id="spotx">Cancel</button>
+        </div>
         <div id="play" role="group" aria-label="Playback">
           <button id="again">Restart</button><button id="stepback">Back</button
           ><button id="watch" class="go">Watch race</button><button id="speed" aria-label="Playback speed">1×</button>
@@ -57,6 +60,27 @@
             <p id="lnote" role="status"></p>
           </div>
           <div id="fix" class="fix" hidden><span></span><button id="fixgo"></button></div>
+          <div id="water" class="see" hidden><span></span><button id="watergo">Sail there</button></div>
+          <div id="sea">
+            <b>Sea conditions</b>
+            <div id="seapick" role="group" aria-label="Sea conditions">
+              <button data-v="real">Real sea</button><button data-v="steady">Steady wind</button>
+            </div>
+            <div id="seabody">
+              <div id="days" role="group" aria-label="How much wind">
+                <button data-k="6">Light<small>6 knots</small></button
+                ><button data-k="12">Moderate<small>12 knots</small></button
+                ><button data-k="20">Fresh<small>20 knots</small></button
+                ><button data-k="30">Strong<small>30 knots</small></button
+                ><button id="daylive">Live forecast<small>now</small></button>
+              </div>
+              <div id="key" aria-hidden="true"></div>
+              <p id="keytext"><span>Calm</span><span>Breeze</span><span>Strong</span></p>
+              <p>Darker water has more wind. Pale, smooth water is a hole. Tap the sea to sail there.</p>
+              <p id="seanote"></p>
+              <button id="newsea">New puffs</button>
+            </div>
+          </div>
           <div id="fast">
             <div class="sw">
               <p><b>Fastest route</b><span id="fstate"></span></p>

@@ -71,5 +71,3 @@ $('steps').onclick = (e) => {
     way: (w === 'tack') === (a.tack === 'starboard') ? 'right' : 'left',
   });
 };
-
-// ── Fastest-route switch
