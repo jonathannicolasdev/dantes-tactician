@@ -117,7 +117,7 @@ test('a boat almost on the mark still gets a step', () => {
   const p = planRoute(boat, { lat: 0, lon: 0 }, { lat: 0.00003, lon: 0 }, { direction: 0, speed: 16 }, slack);
   assert.ok(p.steps.length >= 1);
 });
-test('practice gybes: only on request, only with the wind behind, slower, and still arriving', () => {
+test('practice gybes: only on request, slower, and still arriving', () => {
   const a = { lat: 13.45, lon: 120.22 },
     b = { lat: 12.67, lon: 119.966 },
     w = { direction: 43, speed: 20 },
@@ -135,5 +135,35 @@ test('practice gybes: only on request, only with the wind behind, slower, and st
     assert.ok(Math.abs(rangeBearing(s.from, s.to).distanceNm - s.distanceNm) < 0.3);
     p.steps.slice(1).forEach((q, i) => assert.notEqual(q.tack, p.steps[i]!.tack));
   }
-  assert.equal(go(4, true, 290).steps.length, 1);
+});
+
+test('practice turns work at every wind angle you could sail straight, on every stage', () => {
+  const seen = new Set<string>();
+  for (const [a, b] of [
+    [start, golo],
+    [golo, approach],
+    [approach, finish],
+  ] as const)
+    for (const speed of [4, 12, 25])
+      for (let direction = 0; direction < 360; direction += 10) {
+        const go = (z: number) => planRoute(boat, a, b, { direction, speed }, slack, coast.busuanga, z, true),
+          few = go(1),
+          normal = go(2),
+          lots = go(4),
+          at = `${a.name} ${direction} ${speed}`;
+        if (few.kind !== 'direct' || !few.clear) continue;
+        assert.ok(normal.steps.length >= 4 && lots.steps.length > normal.steps.length, at);
+        for (const p of [normal, lots]) {
+          assert.ok(
+            p.clear && p.minutes > few.minutes && p.minutes < few.minutes * 1.9,
+            `${at} ${p.minutes / few.minutes}`,
+          );
+          const last = p.steps.at(-1)!;
+          assert.ok(Math.abs(rangeBearing(last.from, last.to).distanceNm - last.distanceNm) < 0.3, at);
+          p.steps.slice(1).forEach((q, i) => {
+            if (q.tack !== p.steps[i]!.tack) seen.add(q.twa + p.steps[i]!.twa < 180 ? 'tack' : 'gybe');
+          });
+        }
+      }
+  assert.deepEqual([...seen].sort(), ['gybe', 'tack']);
 });

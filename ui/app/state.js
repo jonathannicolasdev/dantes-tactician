@@ -168,7 +168,7 @@ export function compute(st) {
       return l;
     });
   };
-  // Practice gybes on straight downwind legs: always for Lots, and for Normal when the race would otherwise have no turns at all.
+  // Extra practice turns on legs you could sail straight: always for Lots, and for Normal when the race would otherwise have no turns at all.
   let legs = build(st.zig >= 4);
   if (st.zig === 2 && sides(legs.flatMap((l) => l.steps)) === 0) legs = build(true);
   const steps = legs.flatMap((l) =>

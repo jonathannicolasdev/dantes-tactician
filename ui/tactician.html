@@ -1367,22 +1367,18 @@ dd {
     }
     return Number.isFinite(best) ? best : void 0;
   }
-  function practiceGybes(boat, from, to, heading, distanceNm, bearing, wind2, current, pairs) {
-    const straight = Math.abs(diff(wind2.direction, heading));
-    if (straight < 120) return void 0;
-    const twa = straight - 20, one = (tack) => {
-      const h = headingFor(tack, wind2.direction, twa);
-      return { tack, h, ...overGround(boat, h, wind2, current) };
+  function practiceSteps(boat, from, to, distanceNm, bearing, wind2, current, pairs, twa, shortFirst) {
+    const one = (tack) => {
+      const h = headingFor(tack, wind2.direction, twa[tack]);
+      return { tack, h, twa: twa[tack], ...overGround(boat, h, wind2, current) };
     }, S2 = one("starboard"), P3 = one("port");
     const d = vec(bearing, distanceNm), det = S2.v.n * P3.v.e - S2.v.e * P3.v.n, hs = (d.n * P3.v.e - d.e * P3.v.n) / det, hp = (S2.v.n * d.e - S2.v.e * d.n) / det;
     if (!(hs > 0.01 && hp > 0.01)) return void 0;
-    const order = hs >= hp ? [
+    const order = [
       { ...S2, t: hs },
       { ...P3, t: hp }
-    ] : [
-      { ...P3, t: hp },
-      { ...S2, t: hs }
     ], steps = [];
+    if (hs >= hp === shortFirst) order.reverse();
     let p = from;
     for (let i = 0; i < pairs; i++)
       for (const g of order) {
@@ -1395,20 +1391,81 @@ dd {
           distanceNm: g.sog * g.t / pairs,
           from: p,
           to: q,
-          twa
+          twa: g.twa
         });
         p = q;
       }
     steps.at(-1).to = to;
     return steps;
   }
+  var straightEnds = [
+    [0, 0],
+    [0.15, 0],
+    [0, 0.15],
+    [0.3, 0],
+    [0, 0.3],
+    [0.15, 0.15],
+    [0.5, 0],
+    [0, 0.5],
+    [0.3, 0.3]
+  ];
+  function practiceTurns(boat, from, to, tack, heading, distanceNm, bearing, wind2, current, pairs, clear) {
+    const straight = Math.abs(diff(wind2.direction, heading)), beat = targets(boat, wind2.speed).beat.twa, gybe = [20, 10].map((k) => [straight - k, 150]), tacks = [20, 10].map((k) => [straight + k, beat]);
+    const angles = [
+      ...straight >= 120 ? [[straight - 20, straight - 20]] : [],
+      ...straight >= 80 ? [...gybe, ...tacks] : [...tacks, ...gybe]
+    ].filter(([main]) => main >= beat);
+    const at2 = (k) => ({
+      lat: from.lat + (to.lat - from.lat) * k,
+      lon: from.lon + (to.lon - from.lon) * k
+    }), track = overGround(boat, heading, wind2, current), line = (k1, k2) => {
+      const nm2 = distanceNm * (k2 - k1);
+      return nm2 > 0 ? [
+        {
+          tack,
+          heading,
+          sog: track.sog,
+          minutes: nm2 / track.sog * 60,
+          distanceNm: nm2,
+          from: at2(k1),
+          to: k2 === 1 ? to : at2(k2),
+          twa: straight
+        }
+      ] : [];
+    }, most = distanceNm / track.sog * 60 * 1.8;
+    for (const [lead, tail] of straightEnds)
+      for (const n of [pairs, pairs + 1, pairs + 2, pairs + 4])
+        for (const [main, other] of angles)
+          for (const shortFirst of [false, true]) {
+            const twa = tack === "starboard" ? { starboard: main, port: other } : { starboard: other, port: main }, part = distanceNm * (1 - lead - tail), zigzag = practiceSteps(
+              boat,
+              at2(lead),
+              tail ? at2(1 - tail) : to,
+              part,
+              bearing,
+              wind2,
+              current,
+              n,
+              twa,
+              shortFirst
+            );
+            if (!zigzag) continue;
+            const steps = [...line(0, lead), ...zigzag, ...line(1 - tail, 1)];
+            if (steps.reduce((m, q) => m + q.minutes, 0) < most && clear(steps)) return steps;
+          }
+    return void 0;
+  }
   function planRoute(boat, from, to, wind2, current, land2 = [], zigzags = 1, practice = false) {
     const r = routeToMark(boat, from, to, wind2, current), base = { distanceNm: r.distanceNm, bearing: r.bearing, landChangedPlan: false };
     const clear = (steps) => steps.every((s) => !crossesLand(s.from, s.to, land2));
     if (r.kind === "unreachable") return { ...base, kind: "unreachable", steps: [], minutes: 0, clear: false };
     if (r.kind === "direct") {
-      const extra = practice && zigzags > 1 ? practiceGybes(boat, from, to, r.heading, r.distanceNm, r.bearing, wind2, current, zigzags) : void 0;
-      if (extra && clear(extra))
+      const extra = practice && zigzags > 1 ? practiceTurns(boat, from, to, r.tack, r.heading, r.distanceNm, r.bearing, wind2, current, zigzags, clear) : void 0;
+      if (extra) {
+        const turnSeconds = extra.slice(1).reduce(
+          (sum, q, i) => sum + (q.tack === extra[i].tack ? 0 : q.twa + extra[i].twa < 180 ? boat.tackSeconds : boat.gybeSeconds),
+          0
+        );
         return {
           ...base,
           kind: "run",
@@ -1417,8 +1474,9 @@ dd {
           longTack: extra[0].tack,
           clear: true,
           nearestLandNm: nearest(extra, land2),
-          minutes: extra.reduce((a, s) => a + s.minutes, 0) + boat.gybeSeconds / 60 * (extra.length - 1)
+          minutes: extra.reduce((a, s) => a + s.minutes, 0) + turnSeconds / 60
         };
+      }
       const steps = [
         {
           tack: r.tack,
@@ -3120,7 +3178,7 @@ dd {
       else why.push(`You can sail straight to ${now.stop.name}. The wind is ${Math.round(now.twa)}° off the bow.`);
       if (leg.steps.length > 1)
         why.push(
-          leg.landChangedPlan ? "The simplest two-step route would cross land, so this one uses a different order or more turns." : leg.practice ? "You could sail this leg straight. The extra gybes are for practice, and they cost time." : app.run.zig > 1 ? `More turns keep you near the middle, so a wind shift hurts you less. Each ${now.kind === "run" ? `gybe costs about ${dantes_default.gybeSeconds}` : `tack costs about ${dantes_default.tackSeconds}`} seconds.` : "This uses the fewest turns, with the longer side first. Choose Normal or Lots to zigzag nearer the middle."
+          leg.landChangedPlan ? "The simplest two-step route would cross land, so this one uses a different order or more turns." : leg.practice ? "You could sail this leg straight. The extra turns are for practice, and they cost time." : app.run.zig > 1 ? `More turns keep you near the middle, so a wind shift hurts you less. Each ${now.kind === "run" ? `gybe costs about ${dantes_default.gybeSeconds}` : `tack costs about ${dantes_default.tackSeconds}`} seconds.` : "This uses the fewest turns, with the longer side first. Choose Normal or Lots to zigzag nearer the middle."
         );
       if (leg.nearestLandNm !== void 0)
         why.push(
@@ -3799,7 +3857,7 @@ dd {
       b.disabled = same && z !== 1 && !following();
     }
     const turnsOf = (x) => `${x.n} turn${x.n === 1 ? "" : "s"}`, more = Math.round(mine.m - few.m);
-    $("turnsay").textContent = same ? "These make no difference here: the wind is across the boat, so the only sensible way is straight." : following() ? `You're on the Fastest route. Tap one of these to go back to Simple: ${turnsOf(few)}, ${turnsOf(mid)} or ${turnsOf(lots)}.` : `Few has ${turnsOf(few)}, Normal ${mid.n}, Lots ${lots.n}.${app.run.zig === 1 ? "" : more < 1 ? " About the same time as Few." : ` This choice takes about ${time(more)} longer than Few.`}`;
+    $("turnsay").textContent = same ? left().length ? "No room for extra turns here, so all three are the same." : "You have arrived. Press Restart to try these." : following() ? `You're on the Fastest route. Tap one of these to go back to Simple: ${turnsOf(few)}, ${turnsOf(mid)} or ${turnsOf(lots)}.` : `Few has ${turnsOf(few)}, Normal ${mid.n}, Lots ${lots.n}.${app.run.zig === 1 ? "" : more < 1 ? " About the same time as Few." : ` This choice takes about ${time(more)} longer than Few.`}`;
   }
   $("turns").onclick = (e) => {
     const z = +(e.target.dataset?.z ?? 0);
@@ -3980,7 +4038,7 @@ dd {
     B[1].lastChild.textContent = fast.busy ? "searching…" : fresh0 ? t(f.minutes) : "";
     B[1].disabled = !fast.busy && !f;
     const gain = f ? fast.simpleMin - f.minutes : 0, small2 = gain < Math.max(1, f ? f.minutes * 0.01 : 0);
-    $("fsay").textContent = fast.note || (fast.busy ? "Trying every heading and keeping the furthest points." : !f ? "" : app.run.done ? "Press Restart to compare the two times again." : gain === Infinity ? "The simple route has no clear way in this wind, but the search found one." : small2 ? "No real gain here. The simple route is already about as fast." : `Fastest saves about ${time(gain)}. ${sea.real ? "Both times allow for wind shadows, but not puffs, which nobody can predict." : "Both times use the same changing wind."}`) + (f && !fast.note && !app.run.done && app.simplePlan.legs.some((l) => l.practice) ? " Your Simple route has extra practice gybes, so choose Few turns for a fair comparison." : "") + (f && !fast.note && !app.run.done && on === "simple" && !sea.real && fast.kind !== "same" ? " The steps below show the simple route as before, in steady wind, so their time differs a little." : "");
+    $("fsay").textContent = fast.note || (fast.busy ? "Trying every heading and keeping the furthest points." : !f ? "" : app.run.done ? "Press Restart to compare the two times again." : gain === Infinity ? "The simple route has no clear way in this wind, but the search found one." : small2 ? "No real gain here. The simple route is already about as fast." : `Fastest saves about ${time(gain)}. ${sea.real ? "Both times allow for wind shadows, but not puffs, which nobody can predict." : "Both times use the same changing wind."}`) + (f && !fast.note && !app.run.done && app.simplePlan.legs.some((l) => l.practice) ? " Your Simple route has extra practice turns, so choose Few turns for a fair comparison." : "") + (f && !fast.note && !app.run.done && on === "simple" && !sea.real && fast.kind !== "same" ? " The steps below show the simple route as before, in steady wind, so their time differs a little." : "");
     const opts = [
       ["example", "Example: changes as you sail"],
       ["same", "Same wind everywhere"],

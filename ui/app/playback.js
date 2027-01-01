@@ -224,7 +224,9 @@ export function showTurns() {
   const turnsOf = (x) => `${x.n} turn${x.n === 1 ? '' : 's'}`,
     more = Math.round(mine.m - few.m);
   $('turnsay').textContent = same
-    ? 'These make no difference here: the wind is across the boat, so the only sensible way is straight.'
+    ? left().length
+      ? 'No room for extra turns here, so all three are the same.'
+      : 'You have arrived. Press Restart to try these.'
     : following()
       ? `You're on the Fastest route. Tap one of these to go back to Simple: ${turnsOf(few)}, ${turnsOf(mid)} or ${turnsOf(lots)}.`
       : `Few has ${turnsOf(few)}, Normal ${mid.n}, Lots ${lots.n}.${app.run.zig === 1 ? '' : more < 1 ? ' About the same time as Few.' : ` This choice takes about ${time(more)} longer than Few.`}`;

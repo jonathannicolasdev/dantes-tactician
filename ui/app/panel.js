@@ -214,7 +214,7 @@ export function showPlan() {
         leg.landChangedPlan
           ? 'The simplest two-step route would cross land, so this one uses a different order or more turns.'
           : leg.practice
-            ? 'You could sail this leg straight. The extra gybes are for practice, and they cost time.'
+            ? 'You could sail this leg straight. The extra turns are for practice, and they cost time.'
             : app.run.zig > 1
               ? `More turns keep you near the middle, so a wind shift hurts you less. Each ${now.kind === 'run' ? `gybe costs about ${boat.gybeSeconds}` : `tack costs about ${boat.tackSeconds}`} seconds.`
               : 'This uses the fewest turns, with the longer side first. Choose Normal or Lots to zigzag nearer the middle.',

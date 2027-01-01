@@ -1,7 +1,16 @@
 // Turns a route into ordered steps and rejects any that cross land. Coastline only: knows nothing about depth, reefs or traffic.
 import type { Boat } from '../config.ts';
 import { cosd, diff, rangeBearing, vec, type LatLon } from './geo.ts';
-import { headingFor, laylines, overGround, routeToMark, type Current, type Tack, type Wind } from './sailing.ts';
+import {
+  headingFor,
+  laylines,
+  overGround,
+  routeToMark,
+  targets,
+  type Current,
+  type Tack,
+  type Wind,
+} from './sailing.ts';
 
 export type Ring = [number, number][]; // [lon, lat]
 export type Step = {
@@ -95,24 +104,22 @@ function nearest(steps: Step[], land: Ring[]) {
   return Number.isFinite(best) ? best : undefined;
 }
 
-/** Extra gybes on a leg that could be sailed straight. Slower on purpose: it steers 20 degrees hotter on each side. Only with the wind well behind. */
-function practiceGybes(
+/** One way to add turns to a leg that could be sailed straight: the wind angle to sail on each tack, and which tack to start on. */
+function practiceSteps(
   boat: Boat,
   from: LatLon,
   to: LatLon,
-  heading: number,
   distanceNm: number,
   bearing: number,
   wind: Wind,
   current: Current,
   pairs: number,
+  twa: Record<Tack, number>,
+  shortFirst: boolean,
 ): Step[] | undefined {
-  const straight = Math.abs(diff(wind.direction, heading));
-  if (straight < 120) return undefined;
-  const twa = straight - 20,
-    one = (tack: Tack) => {
-      const h = headingFor(tack, wind.direction, twa);
-      return { tack, h, ...overGround(boat, h, wind, current) };
+  const one = (tack: Tack) => {
+      const h = headingFor(tack, wind.direction, twa[tack]);
+      return { tack, h, twa: twa[tack], ...overGround(boat, h, wind, current) };
     },
     S = one('starboard'),
     P = one('port');
@@ -121,17 +128,12 @@ function practiceGybes(
     hs = (d.n * P.v.e - d.e * P.v.n) / det,
     hp = (S.v.n * d.e - S.v.e * d.n) / det;
   if (!(hs > 0.01 && hp > 0.01)) return undefined;
-  const order =
-      hs >= hp
-        ? [
-            { ...S, t: hs },
-            { ...P, t: hp },
-          ]
-        : [
-            { ...P, t: hp },
-            { ...S, t: hs },
-          ],
+  const order = [
+      { ...S, t: hs },
+      { ...P, t: hp },
+    ],
     steps: Step[] = [];
+  if (hs >= hp === shortFirst) order.reverse();
   let p = from;
   for (let i = 0; i < pairs; i++)
     for (const g of order) {
@@ -144,12 +146,101 @@ function practiceGybes(
         distanceNm: (g.sog * g.t) / pairs,
         from: p,
         to: q,
-        twa,
+        twa: g.twa,
       });
       p = q;
     }
   steps.at(-1)!.to = to;
   return steps;
+}
+
+/** How much of the leg to sail straight at the start and at the end, in the order to try. */
+const straightEnds = [
+  [0, 0],
+  [0.15, 0],
+  [0, 0.15],
+  [0.3, 0],
+  [0, 0.3],
+  [0.15, 0.15],
+  [0.5, 0],
+  [0, 0.5],
+  [0.3, 0.3],
+] as const;
+
+/**
+ * Extra turns on a leg that could be sailed straight. Slower on purpose.
+ * Wind well behind: gybes, 20 degrees hotter on each side. Wind across: sail a little high, then gybe over for a short board.
+ * Wind ahead of the beam: sail a little low, then tack over for a short board. Smaller angles are tried where land is close.
+ */
+function practiceTurns(
+  boat: Boat,
+  from: LatLon,
+  to: LatLon,
+  tack: Tack,
+  heading: number,
+  distanceNm: number,
+  bearing: number,
+  wind: Wind,
+  current: Current,
+  pairs: number,
+  clear: (steps: Step[]) => boolean,
+): Step[] | undefined {
+  const straight = Math.abs(diff(wind.direction, heading)),
+    beat = targets(boat, wind.speed).beat.twa,
+    gybe = [20, 10].map((k) => [straight - k, 150] as const),
+    tacks = [20, 10].map((k) => [straight + k, beat] as const);
+  const angles = [
+    ...(straight >= 120 ? [[straight - 20, straight - 20] as const] : []),
+    ...(straight >= 80 ? [...gybe, ...tacks] : [...tacks, ...gybe]),
+  ].filter(([main]) => main >= beat);
+  // More pairs keep the boat nearer the straight line, so they come next if land is in the way.
+  // In a narrow strait it sails the tight end straight and turns where there is room.
+  const at = (k: number): LatLon => ({
+      lat: from.lat + (to.lat - from.lat) * k,
+      lon: from.lon + (to.lon - from.lon) * k,
+    }),
+    track = overGround(boat, heading, wind, current),
+    line = (k1: number, k2: number): Step[] => {
+      const nm = distanceNm * (k2 - k1);
+      return nm > 0
+        ? [
+            {
+              tack,
+              heading,
+              sog: track.sog,
+              minutes: (nm / track.sog) * 60,
+              distanceNm: nm,
+              from: at(k1),
+              to: k2 === 1 ? to : at(k2),
+              twa: straight,
+            },
+          ]
+        : [];
+    },
+    most = (distanceNm / track.sog) * 60 * 1.8; // a practice route slower than this is no use to anyone
+  for (const [lead, tail] of straightEnds)
+    for (const n of [pairs, pairs + 1, pairs + 2, pairs + 4])
+      for (const [main, other] of angles)
+        for (const shortFirst of [false, true]) {
+          const twa = tack === 'starboard' ? { starboard: main, port: other } : { starboard: other, port: main },
+            part = distanceNm * (1 - lead - tail),
+            zigzag = practiceSteps(
+              boat,
+              at(lead),
+              tail ? at(1 - tail) : to,
+              part,
+              bearing,
+              wind,
+              current,
+              n,
+              twa,
+              shortFirst,
+            );
+          if (!zigzag) continue;
+          const steps = [...line(0, lead), ...zigzag, ...line(1 - tail, 1)];
+          if (steps.reduce((m, q) => m + q.minutes, 0) < most && clear(steps)) return steps;
+        }
+  return undefined;
 }
 
 export function planRoute(
@@ -169,9 +260,16 @@ export function planRoute(
   if (r.kind === 'direct') {
     const extra =
       practice && zigzags > 1
-        ? practiceGybes(boat, from, to, r.heading, r.distanceNm, r.bearing, wind, current, zigzags)
+        ? practiceTurns(boat, from, to, r.tack, r.heading, r.distanceNm, r.bearing, wind, current, zigzags, clear)
         : undefined;
-    if (extra && clear(extra))
+    if (extra) {
+      const turnSeconds = extra
+        .slice(1)
+        .reduce(
+          (sum, q, i) =>
+            sum + (q.tack === extra[i]!.tack ? 0 : q.twa + extra[i]!.twa < 180 ? boat.tackSeconds : boat.gybeSeconds),
+          0,
+        );
       return {
         ...base,
         kind: 'run',
@@ -180,8 +278,9 @@ export function planRoute(
         longTack: extra[0]!.tack,
         clear: true,
         nearestLandNm: nearest(extra, land),
-        minutes: extra.reduce((a, s) => a + s.minutes, 0) + (boat.gybeSeconds / 60) * (extra.length - 1),
+        minutes: extra.reduce((a, s) => a + s.minutes, 0) + turnSeconds / 60,
       };
+    }
     const steps: Step[] = [
       {
         tack: r.tack,

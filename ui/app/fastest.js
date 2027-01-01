@@ -227,7 +227,7 @@ export function showFast() {
               ? 'No real gain here. The simple route is already about as fast.'
               : `Fastest saves about ${time(gain)}. ${sea.real ? 'Both times allow for wind shadows, but not puffs, which nobody can predict.' : 'Both times use the same changing wind.'}`) +
       (f && !fast.note && !app.run.done && app.simplePlan.legs.some((l) => l.practice)
-        ? ' Your Simple route has extra practice gybes, so choose Few turns for a fair comparison.'
+        ? ' Your Simple route has extra practice turns, so choose Few turns for a fair comparison.'
         : '') +
       (f && !fast.note && !app.run.done && on === 'simple' && !sea.real && fast.kind !== 'same'
         ? ' The steps below show the simple route as before, in steady wind, so their time differs a little.'
