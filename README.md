@@ -37,6 +37,18 @@ In **Real sea**, the colour of the water shows the wind, as it does on the water
 
 The broad wind can come from a live forecast. The shadows, puffs and holes are simulated on top, because no weather service can see them. **Steady wind** switches all of it off.
 
+### Study the Mindoro wind hole
+
+In the northeast monsoon the sea behind Mindoro can have far less wind than a forecast suggests. Turn on **Mindoro wind hole** in any Busuanga race, and choose how far it reaches and how much wind is left. The app then plans and times three ways past it:
+
+- **Trust the forecast**: planned as if the hole weren't there, then sailed through it.
+- **Stay out of the hole**: keeps to the wind further west.
+- **Go round Cabra**: skips Golo Pass and stays outside Lubang, as [two boats did in 2022](https://www.sail-world.com/news/247246/BPI-Busuanga-Cup-2022-and-Doni-Altura-Inshores). Whole race only.
+
+![The wind hole behind Mindoro, with three routes past it](docs/screenshots/wind-hole.png)
+
+Its shape was drawn to match one forecast map. The size and strength are guesses to study with.
+
 ### Find the fastest route
 
 An optional add-on, off by default and remembered for each race. It spreads out from the boat in small time steps, keeps the furthest points, stays off the coast and Apo Reef, and traces back from the finish. This is called isochrone routing. You can switch between **Simple** and **Fastest** at any time.
@@ -109,6 +121,7 @@ Your reports · phone GPS · weather services
            ├── plan.ts          ordered steps that avoid land
            ├── isochrone.ts     fastest-route search
            ├── sea.ts           wind shadows, puffs, holes and waves
+           ├── hole.ts          the big calm behind Mindoro
            └── parse.ts         reads typed wind and positions
                   │
       ┌───────────┴───────────┐

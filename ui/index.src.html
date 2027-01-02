@@ -81,6 +81,32 @@
               <button id="newsea">New puffs</button>
             </div>
           </div>
+          <div id="hole" hidden>
+            <div class="sw">
+              <p><b>Mindoro wind hole</b><span>Less wind behind Mindoro than the forecast shows.</span></p>
+              <button id="hsw" role="switch" aria-checked="false" aria-label="Mindoro wind hole">Off</button>
+            </div>
+            <div id="hbody" hidden>
+              <p class="lab">How far it reaches</p>
+              <div id="hreach" class="three" role="group" aria-label="How far the hole reaches">
+                <button data-n="25">Short<small>25 miles</small></button
+                ><button data-n="45">Medium<small>45 miles</small></button
+                ><button data-n="70">Long<small>70 miles</small></button>
+              </div>
+              <p class="lab">Wind left inside</p>
+              <div id="hleft" class="three" role="group" aria-label="How much wind is left inside the hole">
+                <button data-n="0.5">Half</button><button data-n="0.33">A third</button
+                ><button data-n="0.1">Almost none</button>
+              </div>
+              <p class="lab">Which way is quicker?</p>
+              <div id="hroutes" role="group" aria-label="Ways past the hole"></div>
+              <p id="hsay" role="status"></p>
+              <p class="tiny">
+                The size and strength are guesses to study with, not a forecast. Wind from the southwest puts the hole
+                on the other side.
+              </p>
+            </div>
+          </div>
           <div id="fast">
             <div class="sw">
               <p><b>Fastest route</b><span id="fstate"></span></p>

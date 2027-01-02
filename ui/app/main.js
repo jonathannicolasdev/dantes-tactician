@@ -4,6 +4,7 @@ import { fast, findFast } from './fastest.js';
 import { $ } from './format.js';
 import './gestures.js';
 import './guides.js';
+import { findRoutes, study } from './hole.js';
 import './live.js';
 import { served } from './network.js';
 import './panel.js';
@@ -30,6 +31,8 @@ if (saved?.s && races[saved.s.venue] && Number.isFinite(saved.s.boat?.lat)) {
   });
   if (fast.kind === 'live' && !served) fast.kind = 'example';
   Object.assign(sea, { real: saved.sea?.real ?? true, seed: saved.sea?.seed ?? 1 });
+  Object.assign(sea.hole, saved.sea?.hole);
+  study.pick = saved.way;
   app.plan = app.simplePlan = retime(compute(app.run));
 }
 
@@ -55,7 +58,10 @@ render();
 
 if (!restored) pick(true);
 else if (saved.sea?.live && served) useLive();
-else findFast();
+else {
+  findFast();
+  findRoutes();
+}
 
 document.fonts?.ready.then(draw);
 

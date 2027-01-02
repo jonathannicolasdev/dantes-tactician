@@ -4,6 +4,7 @@ import { cosd, norm, rangeBearing, sind } from '../../src/engine/geo.ts';
 import { targets } from '../../src/engine/sailing.ts';
 import { choice, fast, field, following, windNow } from './fastest.js';
 import { $ } from './format.js';
+import { drawHole, routeLetters } from './hole.js';
 import { clockNow, drawSpots, paintSea, seaNow } from './sea.js';
 import { V, app, land, left } from './state.js';
 
@@ -263,6 +264,7 @@ export function draw() {
   }
   if (!app.draft && fast.plan && choice())
     route((following() ? app.simplePlan : fast.plan).steps, c('soft'), 2.5, [2, 7]); // the other route, for comparison
+  drawHole(ctx, route, c('soft'));
   if (app.ghost) route(app.ghost, c('soft'), 2, [3, 7]);
   const shown = app.draft ? app.plan.steps : left(),
     first = shown[0],
@@ -278,7 +280,7 @@ export function draw() {
     ctx.globalAlpha = 1;
   }
   const thisLeg = shown.filter((q) => q.stop === first?.stop);
-  ctx.globalAlpha = 0.3;
+  ctx.globalAlpha = choice() === 'study' && following() ? 0.75 : 0.3; // comparing ways past the hole needs the whole line
   route(
     shown.filter((q) => q.stop !== first?.stop),
     c('hot'),
@@ -311,6 +313,20 @@ export function draw() {
     used.push([x - 8, y - 8, x + 8, y + 8]);
   }
   drawSpots(ctx, c('hot'), c('bg'));
+  for (const { letter, p, mine } of routeLetters()) {
+    const [x, y] = px(p);
+    ctx.fillStyle = mine ? c('hot') : c('bg');
+    ctx.strokeStyle = c('ink');
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.rect(x - 11, y - 11, 22, 22);
+    ctx.fill();
+    ctx.stroke();
+    font(13, 700);
+    ctx.fillStyle = mine ? c('onhot') : c('ink');
+    ctx.fillText(letter, x, y + 1);
+    used.push([x - 12, y - 12, x + 12, y + 12]);
+  }
   // Step numbers, matching the list
   thisLeg.slice(0, 9).forEach((q, i) => {
     const mid = alongPath(i ? pathOf(q) : [app.run.boat, ...pathOf(q).slice(1)], 0.5).p,

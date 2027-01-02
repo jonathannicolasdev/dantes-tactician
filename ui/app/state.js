@@ -8,6 +8,7 @@ import { passedSouth, startOf, stopsFor } from '../course.ts';
 import data from '../races.json';
 import { fast, findFast } from './fastest.js';
 import { packs, three } from './format.js';
+import { findRoutes, study } from './hole.js';
 import { retime, sea } from './sea.js';
 
 /** Shared, changing state. `run` is the current race: boat, wind, current and progress. */
@@ -103,7 +104,8 @@ export const store = {
         'dantes-v3',
         JSON.stringify({
           s: app.run,
-          sea: { real: sea.real, live: sea.live, seed: sea.seed },
+          sea: { real: sea.real, live: sea.live, seed: sea.seed, hole: sea.hole },
+          way: study.pick,
           light: app.light,
           fast: {
             on: fast.on,
@@ -217,6 +219,7 @@ export const snap = () => ({
   base: app.simplePlan,
   fastPlan: fast.plan,
   simpleMin: fast.simpleMin,
+  routes: study.routes,
 });
 
 export const pushUndo = () => {
@@ -233,5 +236,7 @@ export const replan = () => {
   if (V().south) app.run.passed = passedSouth(allStops(app.run), app.run.boat);
   app.plan = app.simplePlan = retime(compute(app.run));
   store.set();
-  return findFast();
+  const fastest = findFast(),
+    ways = findRoutes();
+  return fast.on[app.run.venue] === 'study' ? ways : fastest;
 };

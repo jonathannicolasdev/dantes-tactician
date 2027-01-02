@@ -3,6 +3,7 @@ import { diff, norm } from '../../src/engine/geo.ts';
 import { startOf } from '../course.ts';
 import { alongPath, draw, fitAll, fitLeg, pathOf, px } from './chart.js';
 import { choice, fast, following } from './fastest.js';
+import { waiting } from './hole.js';
 import { $, calm, esc, time } from './format.js';
 import { gpsOff, pullWind } from './live.js';
 import { net } from './network.js';
@@ -57,7 +58,7 @@ export function restart(watch) {
 }
 
 export function sail(all) {
-  if (!left().length || app.plan.bad || (fast.busy && choice() === 'fast')) return;
+  if (!left().length || app.plan.bad || waiting()) return;
   app.player.all = all;
   app.playing = true;
   app.player.paused = false;
@@ -228,7 +229,7 @@ export function showTurns() {
       ? 'No room for extra turns here, so all three are the same.'
       : 'You have arrived. Press Restart to try these.'
     : following()
-      ? `You're on the Fastest route. Tap one of these to go back to Simple: ${turnsOf(few)}, ${turnsOf(mid)} or ${turnsOf(lots)}.`
+      ? `You're on ${choice() === 'study' ? 'a route past the wind hole' : 'the Fastest route'}. Tap one of these to go back to Simple: ${turnsOf(few)}, ${turnsOf(mid)} or ${turnsOf(lots)}.`
       : `Few has ${turnsOf(few)}, Normal ${mid.n}, Lots ${lots.n}.${app.run.zig === 1 ? '' : more < 1 ? ' About the same time as Few.' : ` This choice takes about ${time(more)} longer than Few.`}`;
 }
 
@@ -236,7 +237,8 @@ $('turns').onclick = (e) => {
   const z = +(e.target.dataset?.z ?? 0);
   if (!z || (z === app.run.zig && !following())) return;
   halt();
-  if (choice()) fast.on[app.run.venue] = 'simple';
+  if (choice() === 'study') delete fast.on[app.run.venue];
+  else if (choice()) fast.on[app.run.venue] = 'simple';
   change(() => {
     app.run.zig = z;
   });

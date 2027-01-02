@@ -5,7 +5,8 @@ import { onLand } from '../../src/engine/plan.ts';
 import { GUIDES } from '../../src/howto.ts';
 import { startOf } from '../course.ts';
 import { draw, fitAll, fitLeg } from './chart.js';
-import { choice, fast } from './fastest.js';
+import { fast } from './fastest.js';
+import { study, waiting } from './hole.js';
 import { $, esc } from './format.js';
 import { step } from './guides.js';
 import { net } from './network.js';
@@ -37,7 +38,7 @@ export function render() {
   };
   if (app.mode === 'plan') {
     showPlan();
-    const can = left().length && !app.plan.bad && ageMin() <= 180 && !(fast.busy && choice() === 'fast');
+    const can = left().length && !app.plan.bad && ageMin() <= 180 && !waiting();
     b('b1', 'Move boat');
     b('b2', 'Set wind');
     b('b3', left().length ? 'Sail this step' : 'Restart', (left().length && !can) || app.playing);
@@ -137,6 +138,9 @@ export function back() {
   app.simplePlan = u.base;
   fast.plan = u.fastPlan;
   fast.simpleMin = u.simpleMin;
+  study.job++;
+  study.busy = false;
+  study.routes = u.routes ?? [];
   store.set();
   render();
   fitLeg();

@@ -1,6 +1,7 @@
 // A believable sea on top of a broad wind: shadows behind land, stronger wind off headlands, and puffs and holes that
 // drift downwind. The broad wind can be a real forecast. The detail is simulated, because no service can see single puffs.
 import { cosd, diff, dir, mag, norm, sind, vec, type LatLon } from './geo.ts';
+import type { Hole } from './hole.ts';
 import type { Box, Field } from './isochrone.ts';
 import type { Ring } from './plan.ts';
 import type { Wind } from './sailing.ts';
@@ -21,6 +22,8 @@ export type SeaOptions = {
   longestShadowNm: number;
   zones?: Zone[];
   seed?: number;
+  /** A big calm behind an island, and the broad wind speed it takes its share from. */
+  hole?: { at: Hole; broad: number };
 };
 
 const smooth = (t: number) => t * t * (3 - 2 * t);
@@ -139,7 +142,13 @@ export class Sea {
       const d = Math.hypot((p.lat - z.lat) * 60, (p.lon - z.lon) * 60 * this.k) / z.radiusNm;
       if (d < 1) f *= 1 + (z.boost - 1) * smooth(1 - d);
     }
-    return { direction: w.direction, speed: Math.max(0.3, w.speed * f), ...(w.gust ? { gust: w.gust * f } : {}) };
+    let speed = w.speed * f;
+    if (this.o.hole) {
+      const less = this.o.hole.at.speed(p, speed, this.o.hole.broad);
+      f *= less / Math.max(speed, 0.01);
+      speed = less;
+    }
+    return { direction: w.direction, speed: Math.max(0.3, speed), ...(w.gust ? { gust: w.gust * f } : {}) };
   };
 
   /** Only the speed, for painting thousands of points quickly. */

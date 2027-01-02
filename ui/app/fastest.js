@@ -44,7 +44,7 @@ export const water = () => {
   ));
 };
 
-export const choice = () => fast.on[app.run.venue]; // undefined, 'simple' or 'fast'
+export const choice = () => fast.on[app.run.venue]; // undefined, 'simple', 'fast' or 'study' (a way past the wind hole)
 
 // undefined, 'simple' or 'fast'
 export const following = () => !!app.plan.fast;
@@ -78,13 +78,50 @@ export async function loadGrid(area) {
   return fast.grid[area];
 }
 
+/** Searches from the boat through each stop in turn, without freezing the screen. Null if there is no way; stops early if `gone`. */
+export async function plot(stops, f, gone, onRing) {
+  const steps = [],
+    clear = water(),
+    t0 = app.run.clock,
+    current = app.run.current;
+  let t = t0,
+    p = { ...app.run.boat };
+  for (const to of stops) {
+    const g = search(boat, p, to, t, f, current, clear, steps.at(-1));
+    let v,
+      since = performance.now();
+    for (;;) {
+      v = g.next();
+      if (v.done) break;
+      if (v.value.length) onRing?.({ to, from: p, pts: v.value });
+      if (performance.now() - since > 14) {
+        if (onRing && fast.rings) draw();
+        await new Promise((ok) => setTimeout(ok));
+        if (gone()) return null;
+        since = performance.now();
+      }
+    }
+    if (!v.value) return null;
+    steps.push(
+      ...v.value.steps.map((x) => ({
+        ...x,
+        stop: to,
+        kind: x.twa < 62 ? 'beat' : x.twa > 145 ? 'run' : 'direct',
+      })),
+    );
+    t += v.value.minutes;
+    p = to;
+  }
+  return { steps, minutes: t - t0 };
+}
+
 export async function findFast() {
   const job = ++fast.job;
   fast.plan = null;
   fast.show = [];
   fast.note = '';
   fast.busy = 0;
-  if (!choice()) return;
+  if (!choice() || choice() === 'study') return;
   fast.busy = 1;
   render();
   if (!sea.real && fast.kind === 'live') {
@@ -108,51 +145,19 @@ export async function findFast() {
     stops = [
       ...(app.run.detour ? [app.simplePlan.legs[0].to] : []),
       ...app.simplePlan.all.slice(app.run.passed).filter((x) => !x.soft),
-    ],
-    clear = water(),
-    steps = [];
-  let t = t0,
-    p = from0,
-    fail = app.simplePlan.legs.length === 0;
-  for (const to of stops) {
-    if (fail) break;
-    const g = search(boat, p, to, t, f, app.run.current, clear, steps.at(-1));
-    let v,
-      since = performance.now();
-    fast.show = fast.show.slice();
-    for (;;) {
-      v = g.next();
-      if (v.done) break;
-      if (v.value.length)
-        fast.show.push({
-          to,
-          from: p,
-          pts: v.value,
-        });
-      if (performance.now() - since > 14) {
-        if (fast.rings) draw();
-        await new Promise((ok) => setTimeout(ok));
-        if (job !== fast.job) return;
-        since = performance.now();
-      }
-    }
-    if (!v.value) {
-      fail = true;
-      break;
-    }
-    steps.push(
-      ...v.value.steps.map((x) => ({
-        ...x,
-        stop: to,
-        kind: x.twa < 62 ? 'beat' : x.twa > 145 ? 'run' : 'direct',
-      })),
-    );
-    t += v.value.minutes;
-    p = to;
-  }
+    ];
+  const found =
+      app.simplePlan.legs.length &&
+      (await plot(
+        stops,
+        f,
+        () => job !== fast.job,
+        (ring) => fast.show.push(ring),
+      )),
+    steps = found?.steps ?? [];
   if (job !== fast.job) return;
   fast.busy = 0;
-  if (fail) {
+  if (!found) {
     fast.note = app.simplePlan.legs.length
       ? "I couldn't find a clear fastest route in this wind, so this is the simple one."
       : '';
@@ -179,7 +184,7 @@ export async function findFast() {
     target: app.simplePlan.target,
     legs,
     steps,
-    minutes: t - t0,
+    minutes: found.minutes,
     bad: undefined,
     reef: app.simplePlan.reef,
   };
@@ -191,7 +196,7 @@ export async function findFast() {
 }
 
 export function showFast() {
-  const on = choice(),
+  const on = choice() === 'study' ? undefined : choice(),
     f = fast.plan;
   $('fsw').setAttribute('aria-checked', !!on);
   $('fsw').textContent = on ? 'On' : 'Off';
@@ -246,7 +251,7 @@ export function showFast() {
 
 $('fsw').onclick = () => {
   halt(true);
-  if (choice()) delete fast.on[app.run.venue];
+  if (choice() && choice() !== 'study') delete fast.on[app.run.venue];
   else fast.on[app.run.venue] = 'fast';
   replan();
   render();

@@ -1,12 +1,13 @@
 // The real sea: paints wind as water colour, tells you where the better wind is, and lets you sail to it.
 import boat from '../../boats/dantes.json';
 import { cosd, norm, rangeBearing, sind } from '../../src/engine/geo.ts';
+import { Hole } from '../../src/engine/hole.ts';
 import { sailPath } from '../../src/engine/isochrone.ts';
 import { around, Sea, sideOf } from '../../src/engine/sea.ts';
 import { startOf } from '../course.ts';
 import { gridField, steadyField } from '../windfield.ts';
 import { draw, px, unpx } from './chart.js';
-import { loadGrid, water } from './fastest.js';
+import { choice, fast, loadGrid, water } from './fastest.js';
 import { $, nm, time } from './format.js';
 import { net, served } from './network.js';
 import { halt, sail } from './playback.js';
@@ -14,31 +15,39 @@ import { change, hint, render } from './screens.js';
 import { app, land, left, replan, store, V, wind } from './state.js';
 
 /** `real` off means the same wind everywhere, as before. */
-export const sea = { real: true, live: false, seed: 1, note: '' };
+export const sea = { real: true, live: false, seed: 1, note: '', hole: { on: false, reach: 70, left: 0.33 } };
 
-let built = { key: '', sea: null };
+let built = { key: '', sea: null, plain: null, hole: null };
 
-/** The sea for this race, or null in steady wind and while trying out wind sliders. */
-export function seaNow() {
+/** The sea for this race, or null in steady wind and while trying out wind sliders. `plain` leaves out the Mindoro wind hole. */
+export function seaNow(plain = false) {
   if (!sea.real || app.draft) return null;
   const grid = sea.live ? gridOf() : null,
-    key = [V().area, JSON.stringify(app.run.wind), grid?.opened ?? 0, sea.seed].join('|');
+    key = [V().area, JSON.stringify(app.run.wind), grid?.opened ?? 0, sea.seed, JSON.stringify(sea.hole)].join('|');
   if (built.key !== key) {
-    const base = grid ? gridField(grid, grid.opened) : steadyField(wind(app.run.wind));
-    built = {
-      key,
-      sea: new Sea({
-        box: V().chart,
+    const base = grid ? gridField(grid, grid.opened) : steadyField(wind(app.run.wind)),
+      from = grid ? base(startOf(V()), 0).direction : app.run.wind.direction,
+      H = V().hole,
+      o = { box: V().chart, land: land(), base, from, seed: sea.seed, ...V().sea };
+    const plain = new Sea(o);
+    built = { key, sea: plain, plain, hole: null };
+    if (sea.hole.on && H) {
+      built.hole = new Hole({
         land: land(),
-        base,
-        from: grid ? base(startOf(V()), 0).direction : app.run.wind.direction,
-        seed: sea.seed,
-        ...V().sea,
-      }),
-    };
+        island: H,
+        from,
+        reachNm: sea.hole.reach,
+        left: sea.hole.left,
+        inward: H.inward,
+      });
+      // The share of wind left is taken from the open sea, so a forecast that already shows the calm isn't cut twice
+      const broad = base({ lat: H.open[0], lon: H.open[1] }, 0).speed;
+      built.sea = new Sea({ ...o, hole: { at: built.hole, broad } });
+    }
   }
-  return built.sea;
+  return plain ? built.plain : built.sea;
 }
+export const holeNow = () => seaNow() && built.hole;
 let grids = {};
 const gridOf = () => grids[V().area];
 
@@ -326,6 +335,10 @@ $('seapick').onclick = (e) => {
   if (!v || (v === 'real') === sea.real) return;
   halt(true);
   sea.real = v === 'real';
+  if (!sea.real) {
+    sea.hole.on = false;
+    if (choice() === 'study') delete fast.on[app.run.venue];
+  }
   app.better = null;
   closeSpot();
   delete app.run.detour;

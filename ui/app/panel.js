@@ -4,6 +4,7 @@ import { cosd, diff, rangeBearing, sind, toMagnetic } from '../../src/engine/geo
 import { reefAdvice, targets } from '../../src/engine/sailing.ts';
 import { fast, following, showFast, windNow } from './fastest.js';
 import { $, esc, nm, side, three, time, word } from './format.js';
+import { showHole } from './hole.js';
 import { isModel, net, served } from './network.js';
 import { showTurns } from './playback.js';
 import { seaNow, showSea } from './sea.js';
@@ -50,6 +51,7 @@ const bends = (q) => q.endHeading !== undefined && Math.abs(diff(q.endHeading, q
 export function showPlan() {
   showFast();
   showSea();
+  showHole();
   const l = left(),
     now = l[0],
     w = windNow(),
