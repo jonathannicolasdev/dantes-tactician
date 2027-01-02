@@ -6,6 +6,7 @@ import { exampleField, gridField, steadyField } from '../windfield.ts';
 import { draw } from './chart.js';
 import { $, time } from './format.js';
 import { ask, served } from './network.js';
+import { holeOn } from './hole.js';
 import { halt } from './playback.js';
 import { render } from './screens.js';
 import { sea, seaNow, windHere } from './sea.js';
@@ -251,8 +252,11 @@ export function showFast() {
 
 $('fsw').onclick = () => {
   halt(true);
-  if (choice() && choice() !== 'study') delete fast.on[app.run.venue];
-  else fast.on[app.run.venue] = 'fast';
+  if (choice() && choice() !== 'study') {
+    if (holeOn())
+      fast.on[app.run.venue] = 'study'; // back to a way past the hole, not through it
+    else delete fast.on[app.run.venue];
+  } else fast.on[app.run.venue] = 'fast';
   replan();
   render();
 };

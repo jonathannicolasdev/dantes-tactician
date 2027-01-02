@@ -80,7 +80,7 @@ export class Hole {
       t = sind(this.o.inward) / cosd(this.o.inward),
       side = Math.min(v - this.lo.v - Math.max(0, u - this.lo.u) * t, this.hi.v - v - Math.max(0, u - this.hi.u) * t);
     if (side <= 0) return 0;
-    const d = u - this.shore[Math.round(v - this.lo.v)]!;
+    const d = u - this.shore[Math.max(0, Math.min(this.shore.length - 1, Math.round(v - this.lo.v)))]!;
     if (d <= 0 || d >= this.o.reachNm) return 0; // over the land, upwind of it, or past the end
     return smooth(side / EDGE) * (1 - smooth((d / this.o.reachNm - 0.6) / 0.4));
   }

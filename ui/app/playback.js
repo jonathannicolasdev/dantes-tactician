@@ -3,7 +3,7 @@ import { diff, norm } from '../../src/engine/geo.ts';
 import { startOf } from '../course.ts';
 import { alongPath, draw, fitAll, fitLeg, pathOf, px } from './chart.js';
 import { choice, fast, following } from './fastest.js';
-import { waiting } from './hole.js';
+import { holeOn, waiting } from './hole.js';
 import { $, calm, esc, time } from './format.js';
 import { gpsOff, pullWind } from './live.js';
 import { net } from './network.js';
@@ -242,6 +242,7 @@ $('turns').onclick = (e) => {
   change(() => {
     app.run.zig = z;
   });
+  if (holeOn()) hint('This is the Simple route. It ignores the wind hole. Tap a lettered route to go past it.', 6000);
   render();
   if (app.run.trail.length) fitLeg();
   else fitAll();

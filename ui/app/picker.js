@@ -6,6 +6,7 @@ import data from '../races.json';
 import { draw, fitAll } from './chart.js';
 import { fast } from './fastest.js';
 import { $, esc, time } from './format.js';
+import { holeOn } from './hole.js';
 import { gpsOff, pullWind } from './live.js';
 import { net } from './network.js';
 import { turnWord } from './panel.js';
@@ -86,7 +87,8 @@ export function pick(first) {
       .join('');
     app.cardsDrawn = key;
   }
-  for (const c of document.querySelectorAll('.card')) c.querySelector('i').hidden = !fast.on[c.dataset.r];
+  for (const c of document.querySelectorAll('.card'))
+    c.querySelector('i').hidden = !['simple', 'fast'].includes(fast.on[c.dataset.r]);
   for (const c of document.querySelectorAll('.card'))
     c.setAttribute('aria-current', !first && c.dataset.r === app.run.venue);
 }
@@ -101,6 +103,7 @@ function choose(id) {
   halt(true);
   if (net.gps) gpsOff();
   app.run = open0(id);
+  if (holeOn()) fast.on[id] = 'study';
   app.undo = [];
   replan();
   open('plan');

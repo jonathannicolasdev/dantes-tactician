@@ -959,15 +959,29 @@ dd {
   color: var(--bg);
   border-color: var(--ink);
 }
+.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.two button {
+  padding: 6px 2px;
+  font-size: 14px;
+}
+.two [aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+}
 #hroutes {
   display: grid;
   gap: 6px;
 }
 #hroutes button {
   display: grid;
-  grid-template-columns: 24px 1fr auto;
-  gap: 10px;
-  align-items: center;
+  grid-template-columns: 24px 1fr 1fr;
+  gap: 6px 10px;
+  align-items: start;
   text-align: left;
   padding: 8px 10px;
   line-height: 1.3;
@@ -980,6 +994,7 @@ dd {
   line-height: 22px;
 }
 #hroutes span {
+  grid-column: 2 / -1;
   font-size: 13px;
 }
 #hroutes b {
@@ -988,14 +1003,18 @@ dd {
 }
 #hroutes em {
   font-style: normal;
-  font-weight: 700;
-  text-align: right;
-  white-space: nowrap;
+  font-size: 13px;
+  opacity: 0.75;
+}
+#hroutes em:nth-of-type(1) {
+  grid-column: 2;
+}
+#hroutes em.on {
+  opacity: 1;
 }
 #hroutes em small {
-  display: block;
-  font-weight: 400;
   font-size: 13px;
+  text-decoration: underline;
 }
 #hroutes [aria-pressed='true'] {
   background: var(--hot);
@@ -1098,12 +1117,26 @@ dd {
                 <button data-n="0.5">Half</button><button data-n="0.33">A third</button
                 ><button data-n="0.1">Almost none</button>
               </div>
+              <div id="outpick">
+                <p class="lab">How far out to go</p>
+                <div id="hout" class="three" role="group" aria-label="How far out to go">
+                  <button data-n="10">10 miles</button><button data-n="20">20 miles</button
+                  ><button data-n="30">30 miles</button>
+                </div>
+              </div>
+              <p class="lab">What if you guessed wrong?</p>
+              <div id="hwide" class="two" role="group" aria-label="How wide the hole really is">
+                <button data-w="same">Hole as expected</button><button data-w="wide">10 miles wider</button>
+              </div>
               <p class="lab">Which way is quicker?</p>
               <div id="hroutes" role="group" aria-label="Ways past the hole"></div>
               <p id="hsay" role="status"></p>
+              <p class="tiny" id="hend">
+                Timed to the finish at Black Island, because the Apo Reef gate lies inside the hole.
+              </p>
               <p class="tiny">
-                The size and strength are guesses to study with, not a forecast. Wind from the southwest puts the hole
-                on the other side.
+                Every route is planned for the hole you expect. The size and strength are guesses to study with, not a
+                forecast. Wind from the southwest puts the hole on the other side.
               </p>
             </div>
           </div>
@@ -2198,6 +2231,11 @@ dd {
           open: [
             13.5,
             119.7
+          ],
+          inwardWide: 3,
+          line: [
+            12.9,
+            120.05
           ]
         }
       },
@@ -2789,7 +2827,7 @@ dd {
     strength(p) {
       const { u, v } = this.axes(p), t = sind(this.o.inward) / cosd(this.o.inward), side3 = Math.min(v - this.lo.v - Math.max(0, u - this.lo.u) * t, this.hi.v - v - Math.max(0, u - this.hi.u) * t);
       if (side3 <= 0) return 0;
-      const d = u - this.shore[Math.round(v - this.lo.v)];
+      const d = u - this.shore[Math.max(0, Math.min(this.shore.length - 1, Math.round(v - this.lo.v)))];
       if (d <= 0 || d >= this.o.reachNm) return 0;
       return smooth(side3 / EDGE) * (1 - smooth((d / this.o.reachNm - 0.6) / 0.4));
     }
@@ -3140,31 +3178,41 @@ dd {
   };
 
   // ui/app/sea.js
-  var sea = { real: true, live: false, seed: 1, note: "", hole: { on: false, reach: 70, left: 0.33 } };
-  var built = { key: "", sea: null, plain: null, hole: null };
-  function seaNow(plain = false) {
+  var sea = {
+    real: true,
+    live: false,
+    seed: 1,
+    note: "",
+    hole: { on: false, reach: 70, left: 0.33, wide: false, out: 20 }
+  };
+  var built = { key: "", plain: null };
+  function seaNow(which) {
     if (!sea.real || app.draft) return null;
-    const grid = sea.live ? gridOf() : null, key = [V().area, JSON.stringify(app.run.wind), grid?.opened ?? 0, sea.seed, JSON.stringify(sea.hole)].join("|");
+    const grid = sea.live ? gridOf() : null, key = [
+      V().area,
+      JSON.stringify(app.run.wind),
+      grid?.opened ?? 0,
+      sea.seed,
+      sea.hole.on,
+      sea.hole.reach,
+      sea.hole.left
+    ].join("|");
     if (built.key !== key) {
       const base = grid ? gridField(grid, grid.opened) : steadyField(wind(app.run.wind)), from = grid ? base(startOf(V()), 0).direction : app.run.wind.direction, H = V().hole, o = { box: V().chart, land: land(), base, from, seed: sea.seed, ...V().sea };
-      const plain2 = new Sea(o);
-      built = { key, sea: plain2, plain: plain2, hole: null };
+      built = { key, plain: new Sea(o) };
       if (sea.hole.on && H) {
-        built.hole = new Hole({
-          land: land(),
-          island: H,
-          from,
-          reachNm: sea.hole.reach,
-          left: sea.hole.left,
-          inward: H.inward
-        });
-        const broad = base({ lat: H.open[0], lon: H.open[1] }, 0).speed;
-        built.sea = new Sea({ ...o, hole: { at: built.hole, broad } });
+        const broad = base({ lat: H.open[0], lon: H.open[1] }, 0).speed, make = (inward) => {
+          const at2 = new Hole({ land: land(), island: H, from, reachNm: sea.hole.reach, left: sea.hole.left, inward });
+          return { at: at2, sea: new Sea({ ...o, hole: { at: at2, broad } }) };
+        };
+        built.expected = make(H.inward);
+        built.wide = make(H.inwardWide);
       }
     }
-    return plain ? built.plain : built.sea;
+    const pick2 = which ?? (sea.hole.wide ? "wide" : "expected");
+    return pick2 === "plain" ? built.plain : built[pick2]?.sea ?? built.plain;
   }
-  var holeNow = () => seaNow() && built.hole;
+  var holeNow = () => seaNow() && built[sea.hole.wide ? "wide" : "expected"]?.at;
   var grids = {};
   var gridOf = () => grids[V().area];
   var clockNow = () => app.run.clock + (app.playing ? (app.player.minutes ?? 0) * (app.player.k ?? 0) : 0);
@@ -3239,7 +3287,7 @@ dd {
   function paintSea(ctx2) {
     const s = seaNow();
     if (!s) return;
-    const t = clockNow(), cell = app.drag?.moved ? 16 : 9, w = Math.ceil(app.width / cell) + 1, h = Math.ceil(app.height / cell) + 1, { lat, lon, k } = app.view, place2 = [built.key, lat, lon, k, w, h, app.light].join("|"), key = `${place2}|${t.toFixed(1)}`;
+    const t = clockNow(), cell = app.drag?.moved ? 16 : 9, w = Math.ceil(app.width / cell) + 1, h = Math.ceil(app.height / cell) + 1, { lat, lon, k } = app.view, place2 = [built.key, sea.hole.wide, lat, lon, k, w, h, app.light].join("|"), key = `${place2}|${t.toFixed(1)}`;
     if (painted.key !== key && !(app.playing && painted.place === place2 && performance.now() - painted.at < 130)) {
       if (small.width !== w || small.height !== h) Object.assign(small, { width: w, height: h });
       const img = sctx.createImageData(w, h);
@@ -3276,7 +3324,9 @@ dd {
   function lookAround() {
     const s = seaNow(), next = left()[0];
     if (!s || !next || app.playing || app.plan.bad) return null;
-    const { boat: me, clock, detour, current } = app.run, key = [built.key, me.lat, me.lon, clock, next.stop.name, !!detour, current.set, current.speed].join("|");
+    const { boat: me, clock, detour, current } = app.run, key = [built.key, sea.hole.wide, me.lat, me.lon, clock, next.stop.name, !!detour, current.set, current.speed].join(
+      "|"
+    );
     if (seen.key === key) return seen;
     const R2 = V().sea.lookNm, here = windHere().speed, aim = rangeBearing(me, next.stop), far = Math.min(1, R2 * 3.5 / Math.max(aim.distanceNm, 0.01)), ahead = { lat: me.lat + (next.stop.lat - me.lat) * far, lon: me.lon + (next.stop.lon - me.lon) * far }, W = water();
     const spots2 = [];
@@ -3936,182 +3986,6 @@ dd {
     render();
   };
 
-  // ui/app/hole.js
-  var study = { routes: [], busy: false, job: 0 };
-  var holeOn = () => !!V().hole && sea.real && sea.hole.on;
-  var waiting = () => !!fast.busy && choice() === "fast" || study.busy && choice() === "study" && !app.plan.fast;
-  var WAYS = {
-    trust: ["Trust the forecast", "Planned as if there were no hole.", "Trusting the forecast"],
-    avoid: ["Stay out of the hole", "Same start, but it keeps to the wind.", "Staying out of the hole"],
-    cabra: ["Go round Cabra", "Skips Golo Pass and stays west of Lubang.", "Going round Cabra"]
-  };
-  function throughHole(steps) {
-    const f = seaNow().expected;
-    let t = app.run.clock;
-    const out = steps.map((q) => {
-      const way = sailPath(dantes_default, q.path, t, f, app.run.current), mid = q.path[Math.floor(q.path.length / 2)];
-      const s = { ...q, minutes: way.minutes, sog: q.distanceNm / (way.minutes / 60), wind: f(mid, t) };
-      t += way.minutes;
-      return s;
-    });
-    return { steps: out, minutes: t - app.run.clock + turnTime(dantes_default, out) };
-  }
-  async function findRoutes() {
-    const job = ++study.job;
-    study.routes = [];
-    study.busy = false;
-    const base = app.simplePlan;
-    if (!holeOn() || !base.legs.length) return;
-    study.busy = true;
-    render();
-    const gone = () => job !== study.job, ahead = base.all.slice(app.run.passed), detour = app.run.detour ? [base.legs[0].to] : [], free = ahead.filter((x) => !x.soft), golo = free.find((x) => x.name === races_default.points.golo[0]), ways = [
-      ["trust", free, seaNow(true).expected, base.all],
-      ["avoid", free, seaNow().expected, base.all]
-    ];
-    if (golo && free.length > 1 && app.run.boat.lat > golo.lat + 0.05) {
-      const [name, lat, lon] = races_default.points.cabra, cabra = { name, lat, lon, guide: true }, swap = (l) => l.map((x) => x === golo ? cabra : x);
-      ways.push(["cabra", swap(free), seaNow().expected, swap(base.all)]);
-    }
-    for (const [id, stops, f, all] of ways) {
-      const r = await plot([...detour, ...stops], f, gone);
-      if (gone()) return;
-      if (!r) continue;
-      const real = throughHole(r.steps);
-      study.routes.push({
-        id,
-        promised: r.minutes,
-        minutes: real.minutes,
-        plan: {
-          fast: true,
-          all,
-          target: all.at(-1),
-          legs: [...detour, ...stops].map((to) => ({
-            to,
-            kind: "fast",
-            clear: true,
-            steps: real.steps.filter((x) => x.stop === to),
-            minutes: 0
-          })),
-          steps: real.steps,
-          minutes: real.minutes,
-          bad: void 0,
-          reef: base.reef
-        }
-      });
-      if (fast.on[V().id] === "study" && study.pick === id) follow();
-      render();
-    }
-    study.busy = false;
-    render();
-  }
-  function follow() {
-    const r = study.routes.find((x) => x.id === study.pick);
-    if (!r || app.playing || app.mode === "wind") return;
-    app.plan = r.plan;
-    app.run.done = 0;
-  }
-  function showHole() {
-    const has = !!V().hole, on = holeOn();
-    $("hole").hidden = !has;
-    if (!has) return;
-    $("hsw").setAttribute("aria-checked", on);
-    $("hsw").textContent = on ? "On" : "Off";
-    $("hbody").hidden = !on;
-    if (!on) return;
-    for (const b of $("hreach").children) b.setAttribute("aria-pressed", +b.dataset.n === sea.hole.reach);
-    for (const b of $("hleft").children) b.setAttribute("aria-pressed", +b.dataset.n === sea.hole.left);
-    const R2 = study.routes, best = R2.length && R2.reduce((a, b) => b.minutes < a.minutes ? b : a), trust = R2.find((r) => r.id === "trust"), mine = choice() === "study" && app.plan.fast ? study.pick : "";
-    const late = trust ? trust.minutes - trust.promised : 0, gain = trust ? trust.minutes - best.minutes : 0, matters = trust && late > Math.max(3, trust.promised * 0.01);
-    $("hroutes").innerHTML = R2.map(
-      (r, i) => `<button data-id="${r.id}" aria-pressed="${r.id === mine}"><i>${"ABC"[i]}</i><span><b>${WAYS[r.id][0]}</b>${esc(WAYS[r.id][1])}</span><em>${time(r.minutes)}${!study.busy && matters && r === best ? "<small>fastest</small>" : ""}</em></button>`
-    ).join("");
-    $("hsay").textContent = study.busy ? "Working out the ways past it…" : !trust ? app.plan.steps.length ? "I couldn't find a clear way in this wind." : "" : app.run.done ? "These times are from where the plan began. Press Restart to compare again." : !matters ? "In this wind the hole hardly touches this route. Try the whole race or Stage 3, a longer hole, or a northeast wind." : `The forecast promised ${time(trust.promised)}, but the hole makes it ${time(trust.minutes)}. ${gain > Math.max(3, trust.minutes * 0.01) ? `${WAYS[best.id][2]} saves about ${time(gain)}.` : "Going round it is no quicker here."} Tap a route to see it, then press Watch race.`;
-  }
-  function drawHole(ctx2, route, soft) {
-    const h = holeOn() && !app.draft && holeNow();
-    if (!h) return;
-    ctx2.strokeStyle = soft;
-    ctx2.lineWidth = 1.5;
-    ctx2.globalAlpha = 0.75;
-    ctx2.setLineDash([3, 6]);
-    for (const [a, b] of h.sides()) {
-      ctx2.beginPath();
-      ctx2.moveTo(...px(a));
-      ctx2.lineTo(...px(b));
-      ctx2.stroke();
-    }
-    ctx2.setLineDash([]);
-    ctx2.globalAlpha = 1;
-    if (app.playing || app.run.done) return;
-    for (const r of study.routes) if (r.plan !== app.plan) route(r.plan.steps, soft, 2.5, [2, 7]);
-  }
-  function routeLetters() {
-    if (!holeOn() || app.draft || app.playing || app.run.done) return [];
-    const path = (r) => r.plan.steps.flatMap((s, i) => i ? s.path.slice(1) : s.path), at2 = (r, lat) => {
-      const p = path(r);
-      for (let i = 1; i < p.length; i++) {
-        const [a, b] = [p[i - 1], p[i]];
-        if ((a.lat - lat) * (b.lat - lat) <= 0 && a.lat !== b.lat)
-          return { lat, lon: a.lon + (b.lon - a.lon) * (lat - a.lat) / (b.lat - a.lat) };
-      }
-    };
-    return study.routes.flatMap((r, i) => {
-      const others = study.routes.filter((x) => x !== r), ends = path(r);
-      let best = null;
-      for (let k = 0.15; k < 0.9; k += 0.05) {
-        const lat = ends[0].lat + (ends.at(-1).lat - ends[0].lat) * k, p = at2(r, lat);
-        if (!p) continue;
-        const gap = Math.min(
-          ...others.map((o) => {
-            const q = at2(o, lat);
-            return q ? Math.abs(q.lon - p.lon) : 9;
-          })
-        );
-        if (!best || gap > best.gap) best = { p, gap };
-      }
-      return best ? [{ letter: "ABC"[i], p: best.p, mine: r.plan === app.plan }] : [];
-    });
-  }
-  $("hsw").onclick = () => {
-    halt(true);
-    clearSpot();
-    const on = !holeOn();
-    sea.hole.on = on;
-    if (on && !sea.real) {
-      sea.real = true;
-      hint("Switched to Real sea, so you can see the hole.", 4e3);
-    }
-    if (!on && choice() === "study") delete fast.on[V().id];
-    replan();
-    render();
-    if (on) fitAll();
-  };
-  var set = (key) => (e) => {
-    const n = +(e.target.closest("button")?.dataset.n ?? 0);
-    if (!n || n === sea.hole[key]) return;
-    halt(true);
-    clearSpot();
-    sea.hole[key] = n;
-    replan();
-    render();
-  };
-  $("hreach").onclick = set("reach");
-  $("hleft").onclick = set("left");
-  $("hroutes").onclick = (e) => {
-    const id = e.target.closest("button")?.dataset.id;
-    if (!id) return;
-    halt(true);
-    clearSpot();
-    study.pick = id;
-    fast.on[V().id] = "study";
-    if (app.run.done) replan();
-    else follow();
-    store.set();
-    render();
-    fitAll();
-    draw();
-  };
-
   // ui/app/live.js
   var idle = () => app.mode === "plan" && !app.playing && !app.drag;
   var inArea = (p) => {
@@ -4430,9 +4304,222 @@ dd {
     change(() => {
       app.run.zig = z;
     });
+    if (holeOn()) hint("This is the Simple route. It ignores the wind hole. Tap a lettered route to go past it.", 6e3);
     render();
     if (app.run.trail.length) fitLeg();
     else fitAll();
+  };
+
+  // ui/app/hole.js
+  var study = { routes: [], busy: false, job: 0, pick: "far", toFinish: false };
+  var holeOn = () => !!V().hole && sea.real && sea.hole.on;
+  var waiting = () => !!fast.busy && choice() === "fast" || study.busy && choice() === "study" && !app.plan.fast;
+  var WAYS = {
+    trust: ["Trust the forecast", "Planned as if there were no hole.", "Trusting the forecast"],
+    avoid: ["Skirt the edge", "Keeps just outside the hole.", "Skirting the edge"],
+    far: ["Go far out", "Well away from Mindoro.", "Going far out"],
+    cabra: ["Go round Cabra", "Skips Golo Pass and stays west of Lubang.", "Going round Cabra"]
+  };
+  var LETTERS = "ABCD";
+  function throughHole(steps, which) {
+    const f = seaNow(which).expected;
+    let t = app.run.clock;
+    const out = steps.map((q) => {
+      const way = sailPath(dantes_default, q.path, t, f, app.run.current), mid = q.path[Math.floor(q.path.length / 2)];
+      const s = { ...q, minutes: way.minutes, sog: q.distanceNm / (way.minutes / 60), wind: f(mid, t) };
+      t += way.minutes;
+      return s;
+    });
+    return { steps: out, minutes: t - app.run.clock + turnTime(dantes_default, out) };
+  }
+  async function findRoutes() {
+    const job = ++study.job;
+    study.routes = [];
+    study.busy = false;
+    const base = app.simplePlan;
+    if (!holeOn() || !base.legs.length) return;
+    study.busy = true;
+    render();
+    const gone = () => job !== study.job, H = V().hole, me = app.run.boat, { golo, apo, cabra } = races_default.points, detour = app.run.detour ? [base.legs[0].to] : [], end = packs[V().pack].marks.finish, last = { name: "Black Island Finish", lat: end.lat, lon: end.lon }, whole = base.all.map((x) => x.name === apo[0] ? last : x), ahead = whole.slice(app.run.passed), expected = seaNow("expected").expected, ways = [
+      ["trust", ahead, seaNow("plain").expected, whole],
+      ["avoid", ahead, expected, whole]
+    ];
+    const swap = (x, by) => (l) => l.flatMap((q) => q === x ? by : [q]);
+    const [lat, line] = H.line, after = ahead.find((x) => x.lat < lat);
+    if (after && me.lat > lat + 0.2) {
+      const out = {
+        name: `${sea.hole.out} miles out`,
+        lat,
+        lon: line - sea.hole.out / 60 / cosd(lat),
+        guide: true
+      }, add2 = swap(after, [out, after]);
+      ways.push(["far", add2(ahead), expected, add2(whole)]);
+    }
+    const pass = ahead.find((x) => x.name === golo[0]);
+    if (pass && ahead.length > 1 && me.lat > pass.lat + 0.05) {
+      const west = swap(pass, [{ name: cabra[0], lat: cabra[1], lon: cabra[2], guide: true }]);
+      ways.push(["cabra", west(ahead), expected, west(whole)]);
+    }
+    study.toFinish = ahead.at(-1) === last;
+    for (const [id, all0, f, all] of ways) {
+      const stops = [...detour, ...all0.filter((x) => !x.soft)], r = await plot(stops, f, gone);
+      if (gone()) return;
+      if (!r) continue;
+      const asPlanned = throughHole(r.steps, "expected"), wide = throughHole(r.steps, "wide"), real = sea.hole.wide ? wide : asPlanned;
+      study.routes.push({
+        id,
+        promised: r.minutes,
+        minutes: asPlanned.minutes,
+        wide: wide.minutes,
+        plan: {
+          fast: true,
+          all,
+          target: all.at(-1),
+          legs: stops.map((to) => ({
+            to,
+            kind: "fast",
+            clear: true,
+            steps: real.steps.filter((x) => x.stop === to),
+            minutes: 0
+          })),
+          steps: real.steps,
+          minutes: real.minutes,
+          bad: void 0,
+          reef: base.reef
+        }
+      });
+      if (choice() === "study" && study.pick === id) follow();
+      render();
+    }
+    study.busy = false;
+    if (choice() === "study" && !app.plan.fast) follow();
+    render();
+  }
+  function follow() {
+    const r = study.routes.find((x) => x.id === study.pick) ?? study.routes.find((x) => x.id === "avoid");
+    if (!r || app.playing || app.mode === "wind") return;
+    app.plan = r.plan;
+    app.run.done = 0;
+  }
+  function showHole() {
+    const has = !!V().hole, on = holeOn();
+    $("hole").hidden = !has;
+    if (!has) return;
+    $("hsw").setAttribute("aria-checked", on);
+    $("hsw").textContent = on ? "On" : "Off";
+    $("hbody").hidden = !on;
+    if (!on) return;
+    for (const [id, key] of [
+      ["hreach", "reach"],
+      ["hleft", "left"],
+      ["hout", "out"]
+    ])
+      for (const b of $(id).children) b.setAttribute("aria-pressed", +b.dataset.n === sea.hole[key]);
+    for (const b of $("hwide").children) b.setAttribute("aria-pressed", b.dataset.w === "wide" === sea.hole.wide);
+    const R2 = study.routes, get = (id) => R2.find((r) => r.id === id), least = (k) => R2.reduce((a, b) => b[k] < a[k] ? b : a), [trust, avoid] = [get("trust"), get("avoid")], done = !study.busy && !!trust && !!avoid, best = done && least("minutes"), worst = done && least("wide"), mine = choice() === "study" && R2.find((r) => r.plan === app.plan)?.id, matters = done && Math.max(trust.minutes - trust.promised, trust.wide - trust.promised) > trust.promised * 0.02;
+    $("outpick").hidden = !get("far") && !study.busy;
+    const cell = (r, k, top, on2) => `<em class="${on2 ? "on" : ""}">${k === "wide" ? "If wider" : "As expected"}<b>${time(r[k])}</b>${matters && r === top ? "<small>quickest</small>" : ""}</em>`;
+    $("hroutes").innerHTML = R2.map(
+      (r, i) => `<button data-id="${r.id}" aria-pressed="${r.id === mine}"><i>${LETTERS[i]}</i><span><b>${WAYS[r.id][0]}</b>${esc(WAYS[r.id][1])}</span>${cell(r, "minutes", best, !sea.hole.wide)}${cell(r, "wide", worst, sea.hole.wide)}</button>`
+    ).join("");
+    const far = get("far"), cost = far && avoid ? far.minutes - avoid.minutes : 0, wins = far && avoid ? avoid.wide - far.wide : 0;
+    $("hsay").textContent = study.busy ? "Working out the ways past it…" : !done ? app.plan.steps.length ? "I couldn't find a clear way in this wind." : "" : app.run.done ? "These times are from where the plan began. Press Restart to compare again." : !matters ? "In this wind the hole hardly touches this route. Try the whole race or Stage 3, a longer hole, or a northeast wind." : far && cost > 3 && wins > 3 ? `Going far out costs about ${time(cost)} if the hole is where you expect. If it's wider, it saves about ${time(wins)}. That is why some boats go out there.` : far && cost > 3 ? `Going this far out costs about ${time(cost)}, and doesn't pay back even if the hole is wider.` : far && wins > 3 ? `Going far out costs almost nothing here, and saves about ${time(wins)} if the hole is wider.` : `The forecast promised ${time(trust.promised)}. ${WAYS[best.id][2]} takes ${time(best.minutes)}, and trusting the forecast takes ${time(trust.minutes)}.`;
+    $("hend").hidden = !study.toFinish;
+  }
+  function drawHole(ctx2, route, soft) {
+    const h = holeOn() && !app.draft && holeNow();
+    if (!h) return;
+    ctx2.strokeStyle = soft;
+    ctx2.lineWidth = 1.5;
+    ctx2.globalAlpha = 0.75;
+    ctx2.setLineDash([3, 6]);
+    for (const [a, b] of h.sides()) {
+      ctx2.beginPath();
+      ctx2.moveTo(...px(a));
+      ctx2.lineTo(...px(b));
+      ctx2.stroke();
+    }
+    ctx2.setLineDash([]);
+    ctx2.globalAlpha = 1;
+    if (app.playing || app.run.done) return;
+    for (const r of study.routes) if (r.plan !== app.plan) route(r.plan.steps, soft, 2.5, [2, 7]);
+  }
+  function routeLetters() {
+    if (!holeOn() || app.draft || app.playing || app.run.done) return [];
+    const path = (r) => r.plan.steps.flatMap((s, i) => i ? s.path.slice(1) : s.path), at2 = (r, lat) => {
+      const p = path(r);
+      for (let i = 1; i < p.length; i++) {
+        const [a, b] = [p[i - 1], p[i]];
+        if ((a.lat - lat) * (b.lat - lat) <= 0 && a.lat !== b.lat)
+          return { lat, lon: a.lon + (b.lon - a.lon) * (lat - a.lat) / (b.lat - a.lat) };
+      }
+    };
+    return study.routes.flatMap((r, i) => {
+      const others = study.routes.filter((x) => x !== r), ends = path(r);
+      let best = null;
+      for (let k = 0.15; k < 0.9; k += 0.05) {
+        const lat = ends[0].lat + (ends.at(-1).lat - ends[0].lat) * k, p = at2(r, lat);
+        if (!p) continue;
+        const gap = Math.min(
+          ...others.map((o) => {
+            const q = at2(o, lat);
+            return q ? Math.abs(q.lon - p.lon) : 9;
+          })
+        );
+        if (!best || gap > best.gap) best = { p, gap };
+      }
+      return best ? [{ letter: LETTERS[i], p: best.p, mine: r.plan === app.plan }] : [];
+    });
+  }
+  $("hsw").onclick = () => {
+    halt(true);
+    clearSpot();
+    const on = !holeOn();
+    sea.hole.on = on;
+    if (on && !sea.real) {
+      sea.real = true;
+      hint("Switched to Real sea, so you can see the hole.", 4e3);
+    }
+    if (on) fast.on[V().id] = "study";
+    else if (choice() === "study") delete fast.on[V().id];
+    replan();
+    render();
+    if (on) fitAll();
+  };
+  var set = (key) => (e) => {
+    const n = +(e.target.closest("button")?.dataset.n ?? 0);
+    if (!n || n === sea.hole[key]) return;
+    halt(true);
+    clearSpot();
+    sea.hole[key] = n;
+    replan();
+    render();
+  };
+  $("hreach").onclick = set("reach");
+  $("hleft").onclick = set("left");
+  $("hout").onclick = set("out");
+  $("hwide").onclick = (e) => {
+    const w = e.target.closest("button")?.dataset.w;
+    if (!w || w === "wide" === sea.hole.wide) return;
+    halt(true);
+    clearSpot();
+    sea.hole.wide = w === "wide";
+    replan();
+    render();
+  };
+  $("hroutes").onclick = (e) => {
+    const id = e.target.closest("button")?.dataset.id;
+    if (!id) return;
+    halt(true);
+    clearSpot();
+    study.pick = id;
+    fast.on[V().id] = "study";
+    if (app.run.done) replan();
+    else follow();
+    store.set();
+    render();
+    fitAll();
+    draw();
   };
 
   // ui/app/fastest.js
@@ -4614,8 +4701,11 @@ dd {
   }
   $("fsw").onclick = () => {
     halt(true);
-    if (choice() && choice() !== "study") delete fast.on[app.run.venue];
-    else fast.on[app.run.venue] = "fast";
+    if (choice() && choice() !== "study") {
+      if (holeOn())
+        fast.on[app.run.venue] = "study";
+      else delete fast.on[app.run.venue];
+    } else fast.on[app.run.venue] = "fast";
     replan();
     render();
   };
@@ -4784,10 +4874,10 @@ dd {
       [app.width - 68, 0, app.width, 180],
       [0, app.height - 108, 220, app.height]
     ];
-    const label = (t, x, y, weight, halo, spots2) => {
+    const label = (t, x, y, weight, halo, spots3) => {
       font(13, weight);
       const w = ctx.measureText(t).width;
-      for (const [dx, dy] of spots2) {
+      for (const [dx, dy] of spots3) {
         const cx = x + dx * (w / 2 + 13), cy = y + dy, b = [cx - w / 2 - 3, cy - 10, cx + w / 2 + 3, cy + 10];
         if (b[0] < 2 || b[2] > app.width - 2 || b[1] < 2 || b[3] > app.height - 2 || used.some((u) => b[0] < u[2] && b[2] > u[0] && b[1] < u[3] && b[3] > u[1]))
           continue;
@@ -4892,8 +4982,11 @@ dd {
       used.push([x - 8, y - 8, x + 8, y + 8]);
     }
     drawSpots(ctx, c("hot"), c("bg"));
+    const spots2 = [];
     for (const { letter, p, mine } of routeLetters()) {
-      const [x, y] = px(p);
+      let [x, y] = px(p);
+      while (spots2.some((q) => Math.abs(q[0] - x) < 25 && Math.abs(q[1] - y) < 25)) x -= 26;
+      spots2.push([x, y]);
       ctx.fillStyle = mine ? c("hot") : c("bg");
       ctx.strokeStyle = c("ink");
       ctx.lineWidth = 1.5;
@@ -5150,7 +5243,8 @@ dd {
       ).join("");
       app.cardsDrawn = key;
     }
-    for (const c of document.querySelectorAll(".card")) c.querySelector("i").hidden = !fast.on[c.dataset.r];
+    for (const c of document.querySelectorAll(".card"))
+      c.querySelector("i").hidden = !["simple", "fast"].includes(fast.on[c.dataset.r]);
     for (const c of document.querySelectorAll(".card"))
       c.setAttribute("aria-current", !first && c.dataset.r === app.run.venue);
   }
@@ -5163,6 +5257,7 @@ dd {
     halt(true);
     if (net.gps) gpsOff();
     app.run = open0(id);
+    if (holeOn()) fast.on[id] = "study";
     app.undo = [];
     replan();
     open("plan");
@@ -5222,7 +5317,8 @@ dd {
     if (fast.kind === "live" && !served) fast.kind = "example";
     Object.assign(sea, { real: saved.sea?.real ?? true, seed: saved.sea?.seed ?? 1 });
     Object.assign(sea.hole, saved.sea?.hole);
-    study.pick = saved.way;
+    study.pick = saved.way ?? "far";
+    if (sea.hole.on && !saved.way && races[saved.s.venue].hole) fast.on[saved.s.venue] = "study";
     app.plan = app.simplePlan = retime(compute(app.run));
   }
   var restored = !!(saved?.s && races[saved.s.venue]);

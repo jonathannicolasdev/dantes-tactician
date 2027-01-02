@@ -53,3 +53,16 @@ test('the sea keeps the same wind outside the hole and less inside it', () => {
     holed.expected({ lat: 12.8, lon: 120.25 }, 0).speed < plain.expected({ lat: 12.8, lon: 120.25 }, 0).speed * 0.5,
   );
 });
+
+test('a wider hole reaches further out to sea, and far out stays clear of both', () => {
+  const wide = new Hole({ land, island: A.hole, from: 43, reachNm: 70, left: 0.33, inward: A.hole.inwardWide }),
+    lat = A.hole.line[0],
+    edge = (h: Hole) => {
+      let lon = 119.2;
+      while (h.strength({ lat, lon }) < 0.5) lon += 0.01;
+      return lon;
+    },
+    miles = (edge(make()) - edge(wide)) * 58.5;
+  assert.ok(miles > 7 && miles < 13, `${miles}`);
+  assert.equal(wide.strength({ lat, lon: A.hole.line[1] - 20 / 58.5 }), 0);
+});

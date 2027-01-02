@@ -15,39 +15,52 @@ import { change, hint, render } from './screens.js';
 import { app, land, left, replan, store, V, wind } from './state.js';
 
 /** `real` off means the same wind everywhere, as before. */
-export const sea = { real: true, live: false, seed: 1, note: '', hole: { on: false, reach: 70, left: 0.33 } };
+export const sea = {
+  real: true,
+  live: false,
+  seed: 1,
+  note: '',
+  hole: { on: false, reach: 70, left: 0.33, wide: false, out: 20 },
+};
 
-let built = { key: '', sea: null, plain: null, hole: null };
+let built = { key: '', plain: null };
 
-/** The sea for this race, or null in steady wind and while trying out wind sliders. `plain` leaves out the Mindoro wind hole. */
-export function seaNow(plain = false) {
+/** The sea for this race, or null in steady wind and while trying out wind sliders. With the Mindoro wind hole on, `which` can ask for
+ *  'plain' (no hole), 'expected' (the hole you plan for) or 'wide' (wider than you planned for). */
+export function seaNow(which) {
   if (!sea.real || app.draft) return null;
   const grid = sea.live ? gridOf() : null,
-    key = [V().area, JSON.stringify(app.run.wind), grid?.opened ?? 0, sea.seed, JSON.stringify(sea.hole)].join('|');
+    key = [
+      V().area,
+      JSON.stringify(app.run.wind),
+      grid?.opened ?? 0,
+      sea.seed,
+      sea.hole.on,
+      sea.hole.reach,
+      sea.hole.left,
+    ].join('|');
   if (built.key !== key) {
     const base = grid ? gridField(grid, grid.opened) : steadyField(wind(app.run.wind)),
       from = grid ? base(startOf(V()), 0).direction : app.run.wind.direction,
       H = V().hole,
       o = { box: V().chart, land: land(), base, from, seed: sea.seed, ...V().sea };
-    const plain = new Sea(o);
-    built = { key, sea: plain, plain, hole: null };
+    built = { key, plain: new Sea(o) };
     if (sea.hole.on && H) {
-      built.hole = new Hole({
-        land: land(),
-        island: H,
-        from,
-        reachNm: sea.hole.reach,
-        left: sea.hole.left,
-        inward: H.inward,
-      });
       // The share of wind left is taken from the open sea, so a forecast that already shows the calm isn't cut twice
-      const broad = base({ lat: H.open[0], lon: H.open[1] }, 0).speed;
-      built.sea = new Sea({ ...o, hole: { at: built.hole, broad } });
+      const broad = base({ lat: H.open[0], lon: H.open[1] }, 0).speed,
+        make = (inward) => {
+          const at = new Hole({ land: land(), island: H, from, reachNm: sea.hole.reach, left: sea.hole.left, inward });
+          return { at, sea: new Sea({ ...o, hole: { at, broad } }) };
+        };
+      built.expected = make(H.inward);
+      built.wide = make(H.inwardWide);
     }
   }
-  return plain ? built.plain : built.sea;
+  const pick = which ?? (sea.hole.wide ? 'wide' : 'expected');
+  return pick === 'plain' ? built.plain : (built[pick]?.sea ?? built.plain);
 }
-export const holeNow = () => seaNow() && built.hole;
+/** The hole that is really there, for drawing. */
+export const holeNow = () => seaNow() && built[sea.hole.wide ? 'wide' : 'expected']?.at;
 let grids = {};
 const gridOf = () => grids[V().area];
 
@@ -143,7 +156,7 @@ export function paintSea(ctx) {
     w = Math.ceil(app.width / cell) + 1,
     h = Math.ceil(app.height / cell) + 1,
     { lat, lon, k } = app.view,
-    place = [built.key, lat, lon, k, w, h, app.light].join('|'),
+    place = [built.key, sea.hole.wide, lat, lon, k, w, h, app.light].join('|'),
     key = `${place}|${t.toFixed(1)}`;
   // While the boat sails, repainting a few times a second is enough
   if (painted.key !== key && !(app.playing && painted.place === place && performance.now() - painted.at < 130)) {
@@ -190,7 +203,9 @@ export function lookAround() {
     next = left()[0];
   if (!s || !next || app.playing || app.plan.bad) return null;
   const { boat: me, clock, detour, current } = app.run,
-    key = [built.key, me.lat, me.lon, clock, next.stop.name, !!detour, current.set, current.speed].join('|');
+    key = [built.key, sea.hole.wide, me.lat, me.lon, clock, next.stop.name, !!detour, current.set, current.speed].join(
+      '|',
+    );
   if (seen.key === key) return seen;
   const R = V().sea.lookNm,
     here = windHere().speed,

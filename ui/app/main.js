@@ -32,7 +32,8 @@ if (saved?.s && races[saved.s.venue] && Number.isFinite(saved.s.boat?.lat)) {
   if (fast.kind === 'live' && !served) fast.kind = 'example';
   Object.assign(sea, { real: saved.sea?.real ?? true, seed: saved.sea?.seed ?? 1 });
   Object.assign(sea.hole, saved.sea?.hole);
-  study.pick = saved.way;
+  study.pick = saved.way ?? 'far';
+  if (sea.hole.on && !saved.way && races[saved.s.venue].hole) fast.on[saved.s.venue] = 'study';
   app.plan = app.simplePlan = retime(compute(app.run));
 }
 

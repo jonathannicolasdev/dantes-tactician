@@ -313,8 +313,11 @@ export function draw() {
     used.push([x - 8, y - 8, x + 8, y + 8]);
   }
   drawSpots(ctx, c('hot'), c('bg'));
+  const spots = [];
   for (const { letter, p, mine } of routeLetters()) {
-    const [x, y] = px(p);
+    let [x, y] = px(p);
+    while (spots.some((q) => Math.abs(q[0] - x) < 25 && Math.abs(q[1] - y) < 25)) x -= 26; // side by side, never on top
+    spots.push([x, y]);
     ctx.fillStyle = mine ? c('hot') : c('bg');
     ctx.strokeStyle = c('ink');
     ctx.lineWidth = 1.5;

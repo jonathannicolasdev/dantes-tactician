@@ -947,15 +947,29 @@ dd {
   color: var(--bg);
   border-color: var(--ink);
 }
+.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.two button {
+  padding: 6px 2px;
+  font-size: 14px;
+}
+.two [aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+}
 #hroutes {
   display: grid;
   gap: 6px;
 }
 #hroutes button {
   display: grid;
-  grid-template-columns: 24px 1fr auto;
-  gap: 10px;
-  align-items: center;
+  grid-template-columns: 24px 1fr 1fr;
+  gap: 6px 10px;
+  align-items: start;
   text-align: left;
   padding: 8px 10px;
   line-height: 1.3;
@@ -968,6 +982,7 @@ dd {
   line-height: 22px;
 }
 #hroutes span {
+  grid-column: 2 / -1;
   font-size: 13px;
 }
 #hroutes b {
@@ -976,14 +991,18 @@ dd {
 }
 #hroutes em {
   font-style: normal;
-  font-weight: 700;
-  text-align: right;
-  white-space: nowrap;
+  font-size: 13px;
+  opacity: 0.75;
+}
+#hroutes em:nth-of-type(1) {
+  grid-column: 2;
+}
+#hroutes em.on {
+  opacity: 1;
 }
 #hroutes em small {
-  display: block;
-  font-weight: 400;
   font-size: 13px;
+  text-decoration: underline;
 }
 #hroutes [aria-pressed='true'] {
   background: var(--hot);

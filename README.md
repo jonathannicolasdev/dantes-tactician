@@ -39,13 +39,14 @@ The broad wind can come from a live forecast. The shadows, puffs and holes are s
 
 ### Study the Mindoro wind hole
 
-In the northeast monsoon the sea behind Mindoro can have far less wind than a forecast suggests. Turn on **Mindoro wind hole** in any Busuanga race, and choose how far it reaches and how much wind is left. The app then plans and times three ways past it:
+In the northeast monsoon the sea behind Mindoro can have far less wind than a forecast suggests. Turn on **Mindoro wind hole** in any Busuanga race, and choose how far it reaches and how much wind is left. The app then plans the ways past it, and times each one twice: with the hole where you expect it, and with the hole 10 miles wider.
 
 - **Trust the forecast**: planned as if the hole weren't there, then sailed through it.
-- **Stay out of the hole**: keeps to the wind further west.
+- **Skirt the edge**: keeps just outside the hole you expect.
+- **Go far out**: 10, 20 or 30 miles west of the direct line. Usually a little slower, but safe if the hole is wider than you thought.
 - **Go round Cabra**: skips Golo Pass and stays outside Lubang, as [two boats did in 2022](https://www.sail-world.com/news/247246/BPI-Busuanga-Cup-2022-and-Doni-Altura-Inshores). Whole race only.
 
-![The wind hole behind Mindoro, with three routes past it](docs/screenshots/wind-hole.png)
+![The wind hole behind Mindoro, with four routes past it](docs/screenshots/wind-hole.png)
 
 Its shape was drawn to match one forecast map. The size and strength are guesses to study with.
 
